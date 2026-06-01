@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction House | India's Premium Property Auction Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary: #2563EB;
+            --primary-hover: #1d4ed8;
+            --dark: #1E3A5F;
+            --accent: #F59E0B;
+            --success: #10B981;
+            --bg: #F8FAFC;
+            --text: #1E293B;
+            --text-light: #64748b;
+            --white: #FFFFFF;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+            --radius: 0.5rem;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        img { max-width: 100%; height: auto; }
+
+        /* --- UTILITIES --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: var(--dark);
+            margin-bottom: 3rem;
+            font-weight: 700;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-rera {
+            background-color: #d1fae5;
+            color: var(--success);
+        }
+
+        /* --- SCROLL ANIMATIONS --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- 1. NAVBAR --- */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        header.scrolled {
+            box-shadow: var(--shadow-md);
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo i { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .nav-links a:hover { color: var(--primary); }
+
+        .hamburger {
+            display: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--dark);
+        }
+
+        /* --- 2. HERO SECTION --- */
+        .hero {
+            padding-top: 120px;
+            padding-bottom: 4rem;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f8fafc 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .hero-text h1 {
+            font-size: 3.5rem;
+            line-height: 1.2;
+            color: var(--dark);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-text p {
+            font-size: 1.125rem;
+            color: var(--text-light);
+            margin-bottom: 2rem;
+        }
+
+        .hero-btns {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            border-top: 1px solid #cbd5e1;
+            padding-top: 2rem;
+        }
+
+        .stat-item h3 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .stat-item p {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .hero-illustration {
+            position: relative;
+            height: 500px;
+            background: linear-gradient(45deg, var(--primary), #60a5fa);
+            border-radius: 2rem;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow: hidden;
+        }
+
+        .hero-illustration::after {
+            content: "\f1ad";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            font-size: 12rem;
+            opacity: 0.2;
+            position: absolute;
+        }
+
+        /* --- 3. LIVE AUCTION TICKER --- */
+        .ticker-wrapper {
+            background-color: var(--dark);
+            color: var(--white);
+            padding: 0.75rem 0;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .ticker-track {
+            display: flex;
+            white-space: nowrap;
+            animation: ticker 30s linear infinite;
+        }
+
+        .ticker-track:hover { animation-play-state: paused; }
+
+        .ticker-item {
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes ticker {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* --- 4. FEATURED PROPERTIES --- */
+        .featured { padding: 6rem 0; }
+
+        .property-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .property-card {
+            background: var(--white);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .property-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .property-img {
+            height: 200px;
+            background: linear-gradient(to right, #94a3b8, #cbd5e1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            position: relative;
+        }
+
+        .property-badge {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: var(--accent);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .property-content { padding: 1.5rem; }
+
+        .property-title {
+            font-size: 1.25rem;
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .property-location {
+            color: var(--text-light);
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .property-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .countdown {
+            background: #f1f5f9;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            text-align: center;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #ef4444;
+            margin-bottom: 1.5rem;
+        }
+
+        .property-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 1rem;
+        }
+
+        /* --- 5. HOW IT WORKS --- */
+        .how-it-works {
+            background-color: var(--white);
+            padding: 6rem 0;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            text-align: center;
+        }
+
+        .step-card {
+            position: relative;
+        }
+
+        .step-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 1.5rem;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-number {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--accent);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            border: 2px solid var(--white);
+        }
+
+        .step-title {
+            font-size: 1.125rem;
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .step-desc {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        /* --- 6. WHY CHOOSE US --- */
+        .features { padding: 6rem 0; }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .feature-card:hover { box-shadow: var(--shadow-md); }
+
+        .feature-icon {
+            font-size: 2rem;
+            color: var(--primary);
+        }
+
+        .feature-title {
+            font-size: 1.25rem;
+            color: var(--dark);
+        }
+
+        /* --- 7. TESTIMONIALS --- */
+        .testimonials {
+            background-color: var(--white);
+            padding: 6rem 0;
+        }
+
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .test-card {
+            background: var(--bg);
+            padding: 2rem;
+            border-radius: var(--radius);
+            position: relative;
+        }
+
+        .test-card::before {
+            content: '\f10d';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 3rem;
+            color: #cbd5e1;
+            opacity: 0.3;
+        }
+
+        .stars {
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .quote {
+            font-style: italic;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .user-details h4 { color: var(--dark); }
+        .user-details p { font-size: 0.75rem; color: var(--text-light); }
+
+        /* --- 8. CTA BANNER --- */
+        .cta-banner {
+            background-color: var(--dark);
+            padding: 5rem 0;
+            text-align: center;
+            color: var(--white);
+        }
+
+        .cta-banner h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .cta-banner p {
+            margin-bottom: 2rem;
+            color: #cbd5e1;
+        }
+
+        .subscribe-form {
+            max-width: 500px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .subscribe-form input {
+            flex: 1;
+            padding: 1rem;
+            border-radius: var(--radius);
+            border: none;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        /* --- 9. FOOTER --- */
+        footer {
+            background-color: #0f172a;
+            color: #94a3b8;
+            padding: 4rem 0 2rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-col h4 {
+            color: var(--white);
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer-logo {
+            font-size: 1.5rem;
+            color: var(--white);
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        .footer-col p { margin-bottom: 1rem; }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            width: 40px;
+            height: 40px;
+            background: #1e293b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .social-links a:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .footer-links li { margin-bottom: 0.75rem; }
+        .footer-links a:hover { color: var(--white); }
+
+        .footer-bottom {
+            border-top: 1px solid #1e293b;
+            padding-top: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+        }
+
+        /* --- RESPONSIVE DESIGN --- */
+        @media (max-width: 992px) {
+            .hero-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-btns { justify-content: center; }
+            .hero-illustration { display: none; }
+            .property-grid, .steps-grid, .features-grid, .test-grid { grid-template-columns: repeat(2, 1fr); }
+            .footer-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                position: absolute;
+                top: 80px;
+                left: -100%;
+                width: 100%;
+                background: var(--white);
+                flex-direction: column;
+                padding: 2rem;
+                box-shadow: var(--shadow-md);
+                transition: var(--transition);
+            }
+            .nav-links.active { left: 0; }
+            .hamburger { display: block; }
+            
+            .hero-text h1 { font-size: 2.5rem; }
+            .hero-stats { grid-template-columns: repeat(2, 1fr); }
+            
+            .property-grid, .steps-grid, .features-grid, .test-grid, .footer-grid { grid-template-columns: 1fr; }
+            
+            .subscribe-form { flex-direction: column; }
+            .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="navbar">
+        <div class="container nav-container">
+            <a href="#" class="logo">
+                <i class="fa-solid fa-gavel"></i> Auction House
+            </a>
+            <nav>
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="#properties">Properties</a></li>
+                    <li><a href="#auctions">Live Auctions</a></li>
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                    <li><a href="#" class="btn btn-primary">Start Bidding</a></li>
+                </ul>
+            </nav>
+            <div class="hamburger" id="hamburger">
+                <i class="fa-solid fa-bars"></i>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container hero-content">
+            <div class="hero-text reveal">
+                <h1>India's Most Transparent Property Auction Platform</h1>
+                <p>Bid with confidence on RERA-verified properties across Raipur, Chhattisgarh. Secure your dream home at true market value.</p>
+                <div class="hero-btns">
+                    <a href="#properties" class="btn btn-primary">Browse Properties</a>
+                    <a href="#auctions" class="btn btn-outline"><i class="fa-solid fa-play"></i> Watch Live Auction</a>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <h3><span class="counter" data-target="500">0</span>+</h3>
+                        <p>Properties</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3>₹<span class="counter" data-target="2000">0</span>Cr+</h3>
+                        <p>Sold Value</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3><span class="counter" data-target="10000">0</span>+</h3>
+                        <p>Buyers</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3><span class="counter" data-target="98">0</span>%</h3>
+                        <p>Satisfaction</p>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-illustration reveal">
+                </div>
+        </div>
+    </section>
+
+    <div class="ticker-wrapper" id="auctions">
+        <div class="ticker-track">
+            <div class="ticker-item"><div class="pulse-dot"></div> Sea View Apartment, Worli — Current Bid: ₹2,65,00,000 LIVE</div>
+            <div class="ticker-item"><div class="pulse-dot"></div> 3BHK Villa, Whitefield Bangalore — Current Bid: ₹1,80,00,000 LIVE</div>
+            <div class="ticker-item"><div class="pulse-dot"></div> Commercial Space, CP Delhi — Current Bid: ₹5,40,00,000 LIVE</div>
+            <div class="ticker-item"><div class="pulse-dot"></div> Sea View Apartment, Worli — Current Bid: ₹2,65,00,000 LIVE</div>
+            <div class="ticker-item"><div class="pulse-dot"></div> 3BHK Villa, Whitefield Bangalore — Current Bid: ₹1,80,00,000 LIVE</div>
+            <div class="ticker-item"><div class="pulse-dot"></div> Commercial Space, CP Delhi — Current Bid: ₹5,40,00,000 LIVE</div>
+        </div>
+    </div>
+
+    <section class="featured" id="properties">
+        <div class="container">
+            <h2 class="section-title reveal">Featured Properties</h2>
+            <div class="property-grid">
+                
+                <div class="property-card reveal">
+                    <div class="property-img">
+                        <i class="fa-solid fa-building"></i>
+                        <span class="property-badge">Apartment</span>
+                    </div>
+                    <div class="property-content">
+                        <h3 class="property-title">Oceanic Towers Penthouse</h3>
+                        <div class="property-location"><i class="fa-solid fa-location-dot"></i> Worli, Mumbai</div>
+                        <div class="property-price">Starting: ₹4,50,00,000</div>
+                        <div class="countdown" data-hours="5">Loading timer...</div>
+                        <div class="property-footer">
+                            <span class="badge badge-rera"><i class="fa-solid fa-check-circle"></i> RERA Verified</span>
+                            <a href="#" class="btn btn-primary">Place Bid</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="property-card reveal">
+                    <div class="property-img">
+                        <i class="fa-solid fa-house"></i>
+                        <span class="property-badge">Villa</span>
+                    </div>
+                    <div class="property-content">
+                        <h3 class="property-title">Prestige Green Valley</h3>
+                        <div class="property-location"><i class="fa-solid fa-location-dot"></i> Indiranagar, Bangalore</div>
+                        <div class="property-price">Starting: ₹2,10,00,000</div>
+                        <div class="countdown" data-hours="12">Loading timer...</div>
+                        <div class="property-footer">
+                            <span class="badge badge-rera"><i class="fa-solid fa-check-circle"></i> RERA Verified</span>
+                            <a href="#" class="btn btn-primary">Place Bid</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="property-card reveal">
+                    <div class="property-img">
+                        <i class="fa-solid fa-city"></i>
+                        <span class="property-badge">Commercial</span>
+                    </div>
+                    <div class="property-content">
+                        <h3 class="property-title">DLF Cyber Hub Retail Space</h3>
+                        <div class="property-location"><i class="fa-solid fa-location-dot"></i> Gurugram, Delhi NCR</div>
+                        <div class="property-price">Starting: ₹8,25,00,000</div>
+                        <div class="countdown" data-hours="24">Loading timer...</div>
+                        <div class="property-footer">
+                            <span class="badge badge-rera"><i class="fa-solid fa-check-circle"></i> RERA Verified</span>
+                            <a href="#" class="btn btn-primary">Place Bid</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works">
+        <div class="container">
+            <h2 class="section-title reveal">How It Works</h2>
+            <div class="steps-grid">
+                <div class="step-card reveal">
+                    <div class="step-icon">
+                        <i class="fa-solid fa-id-card"></i>
+                        <div class="step-number">1</div>
+                    </div>
+                    <h3 class="step-title">Register & KYC</h3>
+                    <p class="step-desc">Create your account and complete quick Aadhar/PAN verification.</p>
+                </div>
+                <div class="step-card reveal">
+                    <div class="step-icon">
+                        <i class="fa-solid fa-magnifying-glass-location"></i>
+                        <div class="step-number">2</div>
+                    </div>
+                    <h3 class="step-title">Browse Verified</h3>
+                    <p class="step-desc">Explore properties vetted by our legal team and RERA.</p>
+                </div>
+                <div class="step-card reveal">
+                    <div class="step-icon">
+                        <i class="fa-solid fa-gavel"></i>
+                        <div class="step-number">3</div>
+                    </div>
+                    <h3 class="step-title">Place Your Bid</h3>
+                    <p class="step-desc">Join live auctions and place your bids in real-time securely.</p>
+                </div>
+                <div class="step-card reveal">
+                    <div class="step-icon">
+                        <i class="fa-solid fa-handshake"></i>
+                        <div class="step-number">4</div>
+                    </div>
+                    <h3 class="step-title">Win & Pay</h3>
+                    <p class="step-desc">Sign documents digitally and complete payment via Razorpay.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="container">
+            <h2 class="section-title reveal">Why Choose Auction House</h2>
+            <div class="features-grid">
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-shield-halved feature-icon"></i>
+                    <h3 class="feature-title">RERA Verified</h3>
+                    <p class="step-desc">Every listed property undergoes rigorous title search and RERA compliance checks.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-eye feature-icon"></i>
+                    <h3 class="feature-title">100% Transparent</h3>
+                    <p class="step-desc">No hidden fees, no middleman commissions. You see exactly what you pay for.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-lock feature-icon"></i>
+                    <h3 class="feature-title">Secure Payments</h3>
+                    <p class="step-desc">Bank-grade security powered by Razorpay for your earnest money deposits.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-bolt feature-icon"></i>
+                    <h3 class="feature-title">Real-Time Bidding</h3>
+                    <p class="step-desc">Our high-speed WebSockets ensure zero lag during high-stakes live auctions.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-file-contract feature-icon"></i>
+                    <h3 class="feature-title">Legal Support</h3>
+                    <p class="step-desc">Complimentary legal documentation support and guidance through the transfer process.</p>
+                </div>
+                <div class="feature-card reveal">
+                    <i class="fa-solid fa-headset feature-icon"></i>
+                    <h3 class="feature-title">Dedicated Support</h3>
+                    <p class="step-desc">24/7 localized customer support to assist you at every step of your journey.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials">
+        <div class="container">
+            <h2 class="section-title reveal">What Our Buyers Say</h2>
+            <div class="test-grid">
+                <div class="test-card reveal">
+                    <div class="stars">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="quote">"I was skeptical about online property auctions, but the transparency here is unmatched. I secured a 2BHK in Andheri below market value!"</p>
+                    <div class="user-info">
+                        <div class="avatar">RS</div>
+                        <div class="user-details">
+                            <h4>Rahul Sharma</h4>
+                            <p>Mumbai, Maharashtra</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="test-card reveal">
+                    <div class="stars">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="quote">"The RERA verification tag gave me peace of mind. The bidding interface was incredibly smooth even in the last crucial 10 seconds."</p>
+                    <div class="user-info">
+                        <div class="avatar" style="background:#10B981;">PP</div>
+                        <div class="user-details">
+                            <h4>Priya Patel</h4>
+                            <p>Delhi NCR</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="test-card reveal">
+                    <div class="stars">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i>
+                    </div>
+                    <p class="quote">"Great platform for investors. I've bought two commercial plots through Auction House. The legal documentation support is a huge bonus."</p>
+                    <div class="user-info">
+                        <div class="avatar" style="background:#F59E0B;">VM</div>
+                        <div class="user-details">
+                            <h4>Vikram Malhotra</h4>
+                            <p>Bangalore, Karnataka</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-banner" id="contact">
+        <div class="container reveal">
+            <h2>Ready to Find Your Dream Property?</h2>
+            <p>Join over 10,000 smart buyers. Get notified about exclusive upcoming auctions in your city.</p>
+            <form class="subscribe-form" onsubmit="event.preventDefault(); alert('Subscribed successfully!');">
+                <input type="email" placeholder="Enter your email address" required>
+                <button type="submit" class="btn btn-primary">Get Notified</button>
+            </form>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="#" class="footer-logo"><i class="fa-solid fa-gavel"></i> Auction House</a>
+                    <p>India's most trusted online property auction platform. Empowering buyers with transparent, secure, and legally vetted real estate investments.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="#"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="#properties">Properties</a></li>
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#">Pricing</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="#">Terms & Conditions</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Refund Policy</a></li>
+                        <li><a href="#">Grievance Officer</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contact Us</h4>
+                    <ul class="footer-links">
+                        <li><i class="fa-solid fa-phone" style="width:20px"></i> 1800-123-4567</li>
+                        <li><i class="fa-solid fa-envelope" style="width:20px"></i> support@auctionhouse.in</li>
+                        <li><i class="fa-solid fa-building" style="width:20px"></i> BKC, Mumbai, India</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 Auction House. All rights reserved.</p>
+                <span class="badge badge-rera"><i class="fa-solid fa-check"></i> RERA Registered Platform</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ─── BACKEND CONFIG ───────────────────────────────────────────────────
+        const API = 'http://localhost:4000/v1';
+        const BUYER_APP = 'http://localhost:3000';
+
+        // ─── CONNECT "Start Bidding" & nav CTA to buyer app ──────────────────
+        document.querySelectorAll('a[href="#"]').forEach(a => {
+            if (a.textContent.trim() === 'Start Bidding') {
+                a.href = BUYER_APP + '/register';
+                a.target = '_blank';
+            }
+        });
+
+        // ─── FETCH REAL PROPERTIES ────────────────────────────────────────────
+        async function loadProperties() {
+            try {
+                const res = await fetch(API + '/properties?limit=3&status=verified');
+                if (!res.ok) return;
+                const json = await res.json();
+                const props = Array.isArray(json) ? json
+                    : Array.isArray(json.data) ? json.data
+                    : json.data?.properties || [];
+                if (!props.length) return;
+
+                const icons = ['fa-building', 'fa-house', 'fa-city'];
+                const grid = document.querySelector('.property-grid');
+                grid.innerHTML = props.slice(0, 3).map((p, i) => `
+                    <div class="property-card reveal active">
+                        <div class="property-img" style="background: linear-gradient(135deg, #1E3A5F, #2563EB);">
+                            <i class="fa-solid ${icons[i % icons.length]}" style="color:white; font-size:3rem; z-index:1;"></i>
+                            <span class="property-badge">${p.type || 'Property'}</span>
+                        </div>
+                        <div class="property-content">
+                            <h3 class="property-title">${p.title}</h3>
+                            <div class="property-location"><i class="fa-solid fa-location-dot"></i> ${p.city}, ${p.state}</div>
+                            <div class="property-price">Reserve: ₹${Number(p.reservePrice || p.price || 0).toLocaleString('en-IN')}</div>
+                            <div class="countdown" style="background:#f1f5f9; padding:0.75rem; border-radius:0.5rem; text-align:center; font-family:monospace; font-weight:700; font-size:1.1rem; color:#ef4444; margin-bottom:1.5rem;">Live on Platform</div>
+                            <div class="property-footer">
+                                <span class="badge badge-rera"><i class="fa-solid fa-check-circle"></i> RERA Verified</span>
+                                <a href="${BUYER_APP}/properties/${p.id}" target="_blank" class="btn btn-primary">Place Bid</a>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.log('Properties fetch failed, using static data');
+            }
+        }
+
+        // ─── FETCH REAL AUCTIONS FOR TICKER ───────────────────────────────────
+        async function loadLiveTicker() {
+            try {
+                const res = await fetch(API + '/auctions?limit=10');
+                if (!res.ok) return;
+                const json = await res.json();
+                const auctions = Array.isArray(json) ? json
+                    : Array.isArray(json.data) ? json.data
+                    : json.data?.auctions || [];
+                if (!auctions.length) return;
+
+                const track = document.querySelector('.ticker-track');
+                const items = auctions.map(a => {
+                    const price = Number(a.currentHighestBid || a.reservePrice || 0).toLocaleString('en-IN');
+                    const label = a.status === 'active' ? '🔴 LIVE' : a.status === 'scheduled' ? '🟡 UPCOMING' : '⚫ ENDED';
+                    return `<div class="ticker-item"><div class="pulse-dot"></div> ${a.property?.title || 'Property'}, ${a.property?.city || ''} — Current Bid: ₹${price} ${label}</div>`;
+                });
+                // Duplicate for seamless loop
+                track.innerHTML = [...items, ...items].join('');
+            } catch (e) {
+                console.log('Ticker fetch failed, using static data');
+            }
+        }
+
+        // ─── LOAD ON START ────────────────────────────────────────────────────
+        loadProperties();
+        loadLiveTicker();
+
+        // 1. Mobile Menu Toggle
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('nav-links');
+        
+        hamburger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+            if(navLinks.classList.contains('active')) {
+                hamburger.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                hamburger.innerHTML = '<i class="fa-solid fa-bars"></i>';
+            }
+        });
+
+        // 2. Sticky Navbar setup
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // 3. Scroll Reveal Animation using Intersection Observer
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: "0px 0px -50px 0px" });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // 4. Animated Number Counters
+        const counters = document.querySelectorAll('.counter');
+        
+        const counterObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const counter = entry.target;
+                    const target = +counter.getAttribute('data-target');
+                    const duration = 2000; // 2 seconds
+                    const increment = target / (duration / 16); // 60fps
+                    
+                    let current = 0;
+                    const updateCounter = () => {
+                        current += increment;
+                        if (current < target) {
+                            counter.innerText = Math.ceil(current);
+                            requestAnimationFrame(updateCounter);
+                        } else {
+                            counter.innerText = target;
+                        }
+                    };
+                    updateCounter();
+                    observer.unobserve(counter);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        counters.forEach(counter => counterObserver.observe(counter));
+
+        // 5. Countdown Timers
+        const timers = document.querySelectorAll('.countdown');
+        
+        timers.forEach(timer => {
+            // Read target hours from dataset and create a future date
+            const hoursToAdd = parseInt(timer.getAttribute('data-hours'));
+            const targetDate = new Date().getTime() + (hoursToAdd * 60 * 60 * 1000) + (Math.random() * 3600000); // Randomize minutes slightly
+            
+            setInterval(() => {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+                
+                if (distance < 0) {
+                    timer.innerHTML = "AUCTION ENDED";
+                    timer.style.color = "#64748b";
+                    return;
+                }
+                
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                
+                // Format with leading zeros
+                const format = (num) => num < 10 ? `0${num}` : num;
+                
+                let display = "";
+                if(days > 0) display += `${format(days)}d `;
+                display += `${format(hours)}h : ${format(minutes)}m : ${format(seconds)}s`;
+                
+                timer.innerHTML = display;
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

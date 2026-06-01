@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@auction/types": ["./libs/types/src"],
+      "@auction/api-client": ["./libs/api-client/src"],
+      "@auction/ui": ["./libs/ui/src"],
+      "@auction/utils": ["./libs/utils/src"]
+    }
+  },
+  "include": [],
+  "exclude": ["node_modules", "dist"]
+}

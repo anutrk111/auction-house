@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction House | Seller Portal</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- CSS VARIABLES & GLOBAL STYLES --- */
+        :root {
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --dark: #1E3A5F;
+            --accent: #F59E0B;
+            --success: #10B981;
+            --danger: #EF4444;
+            --bg-body: #F3F4F6;
+            --bg-card: #FFFFFF;
+            --text-main: #111827;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --font: 'Inter', sans-serif;
+            --transition: all 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: var(--font);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        a { text-decoration: none; color: var(--primary); transition: var(--transition); }
+        a:hover { color: var(--primary-hover); }
+        ul { list-style: none; }
+
+        /* --- UI COMPONENTS --- */
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.375rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: center;
+            border: none;
+            transition: var(--transition);
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-outline:hover { background: var(--primary); color: white; }
+        .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+        .btn-danger:hover { background: var(--danger); color: white; }
+
+        .input-group { margin-bottom: 1rem; position: relative; }
+        .input-group label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%; padding: 0.75rem; border: 1px solid var(--border);
+            border-radius: 0.375rem; font-family: var(--font); outline: none; transition: var(--transition);
+        }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus { 
+            border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); 
+        }
+        .eye-icon { position: absolute; right: 1rem; top: 2.3rem; cursor: pointer; color: var(--text-muted); }
+
+        .card { background: var(--bg-card); border-radius: 0.5rem; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        
+        .badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        .badge-success { background: #D1FAE5; color: #065F46; }
+        .badge-warning { background: #FEF3C7; color: #92400E; }
+        .badge-danger { background: #FEE2E2; color: #991B1B; }
+        .badge-gray { background: #F3F4F6; color: #374151; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { font-size: 0.875rem; font-weight: 600; color: var(--text-muted); background: #F9FAFB; }
+
+        /* --- LAYOUT & NAVIGATION --- */
+        .demo-banner { background: var(--dark); color: white; text-align: center; padding: 0.5rem; font-size: 0.875rem; font-weight: 500; }
+        #connection-status { color: var(--accent); margin-left: 10px; }
+        
+        #navbar { background: var(--bg-card); box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: none; }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.25rem; font-weight: 700; color: var(--dark); display: flex; align-items: center; gap: 0.5rem; }
+        .logo i { color: var(--accent); }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-weight: 500; color: var(--text-muted); font-size: 0.9rem; }
+        .nav-links a.active, .nav-links a:hover { color: var(--primary); }
+        .nav-toggle { display: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); }
+
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        /* --- PAGES --- */
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Auth */
+        .auth-wrapper { min-height: 80vh; display: flex; align-items: center; justify-content: center; }
+        .auth-card { width: 100%; max-width: 450px; }
+        .auth-card h2 { margin-bottom: 1.5rem; text-align: center; color: var(--dark); }
+
+        /* Dashboard & Grid */
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+        .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card h3 { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.5rem; }
+        .stat-card .val { font-size: 1.5rem; font-weight: 700; color: var(--dark); }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+        
+        .prop-card { overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+        .prop-img { height: 160px; background: linear-gradient(135deg, var(--dark), var(--primary)); display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; position: relative; }
+        .prop-badge { position: absolute; top: 1rem; left: 1rem; background: rgba(0,0,0,0.6); color: white; padding: 0.25rem 0.75rem; border-radius: 0.25rem; font-size: 0.75rem; }
+        .prop-body { padding: 1.5rem; flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+        .prop-title { font-size: 1.125rem; font-weight: 600; color: var(--dark); }
+        .prop-price { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+        .card-actions { display: flex; gap: 0.5rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+        /* Multi-step Form */
+        .step { display: none; }
+        .step.active { display: block; animation: fadeIn 0.3s ease; }
+        .step-indicator { margin-bottom: 2rem; font-weight: 600; color: var(--text-muted); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .summary-box { background: #F9FAFB; padding: 1rem; border-radius: 0.375rem; margin-bottom: 1rem; border: 1px solid var(--border); }
+
+        /* Loader & Toast */
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid white; width: 1.2rem; height: 1.2rem; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; }
+        .spinner.dark { border-color: rgba(37,99,235,0.2); border-top-color: var(--primary); width: 2rem; height: 2rem; margin: 2rem auto; display: block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 1rem; border-radius: 0.375rem; color: white; font-weight: 500; font-size: 0.875rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); animation: slideIn 0.3s ease forwards; }
+        .toast.error { background: var(--danger); }
+        .toast.success { background: var(--success); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: var(--bg-card); flex-direction: column; padding: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 50; }
+            .nav-links.show { display: flex; }
+            .nav-toggle { display: block; }
+            #navbar { position: relative; }
+            .form-grid { grid-template-columns: 1fr; }
+            .table-responsive { overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="demo-banner" id="demo-banner">
+        Seller Portal | Connecting to backend...
+    </div>
+
+    <nav id="navbar">
+        <div class="nav-container">
+            <a href="#/dashboard" class="logo"><i class="fa-solid fa-house-chimney-window"></i> Auction House</a>
+            <div class="nav-toggle" id="nav-toggle"><i class="fa-solid fa-bars"></i></div>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="#/dashboard">Dashboard</a></li>
+                <li><a href="#/properties">My Properties</a></li>
+                <li><a href="#/auctions">Auctions</a></li>
+                <li><a href="#/earnings">Earnings</a></li>
+                <li><a href="#/kyc">KYC</a></li>
+                <li><a href="#" id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container" id="app">
+        
+        <div id="page-login" class="page">
+            <div class="auth-wrapper">
+                <div class="card auth-card">
+                    <h2>Seller Sign In</h2>
+                    <form id="login-form">
+                        <div class="input-group">
+                            <label>Email Address</label>
+                            <input type="email" id="login-email" required placeholder="seller@example.com">
+                        </div>
+                        <div class="input-group">
+                            <label>Password</label>
+                            <input type="password" id="login-password" required placeholder="Enter password">
+                            <i class="fa-regular fa-eye eye-icon" onclick="togglePassword('login-password')"></i>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;" id="login-submit">Sign In</button>
+                    </form>
+                    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem;">
+                        Want to sell your property? <a href="#/register">Register Here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-register" class="page">
+            <div class="auth-wrapper">
+                <div class="card auth-card" style="max-width: 500px;">
+                    <h2>Seller Registration</h2>
+                    <form id="register-form">
+                        <div class="input-group">
+                            <label>Full Name</label>
+                            <input type="text" id="reg-name" required placeholder="Jane Doe">
+                        </div>
+                        <div class="input-group">
+                            <label>Email Address</label>
+                            <input type="email" id="reg-email" required placeholder="jane@example.com">
+                        </div>
+                        <div class="input-group">
+                            <label>Phone Number</label>
+                            <input type="tel" id="reg-phone" required placeholder="+91 9876543210" pattern="[+0-9 ]{10,14}">
+                        </div>
+                        <div class="input-group">
+                            <label>Role</label>
+                            <select disabled><option>Property Seller</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label>Password</label>
+                            <input type="password" id="reg-password" required minlength="6">
+                        </div>
+                        <div class="input-group">
+                            <label style="display:flex; align-items:center; gap:0.5rem; font-weight:normal;">
+                                <input type="checkbox" required> I accept the Terms & Conditions
+                            </label>
+                            <label style="display:flex; align-items:center; gap:0.5rem; font-weight:normal; margin-top:0.5rem;">
+                                <input type="checkbox" required> DPDP Consent: I agree to data processing
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;" id="reg-submit">Create Seller Account</button>
+                    </form>
+                    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.875rem;">
+                        Already registered? <a href="#/login">Sign In</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-dashboard" class="page">
+            <div class="flex-between">
+                <div>
+                    <h2 id="dash-welcome">Welcome, Seller!</h2>
+                    <p class="text-muted">Manage your properties and track auctions.</p>
+                </div>
+                <div style="display:flex; gap: 1rem;">
+                    <a href="#/list-property" class="btn btn-primary"><i class="fa-solid fa-plus"></i> List New Property</a>
+                    <a href="#/auctions" class="btn btn-outline">View Auctions</a>
+                </div>
+            </div>
+            
+            <div class="grid-stats">
+                <div class="card stat-card"><h3>Listed Properties</h3><div class="val" id="stat-props">0</div></div>
+                <div class="card stat-card"><h3>Active Auctions</h3><div class="val text-success" id="stat-aucs">0</div></div>
+                <div class="card stat-card"><h3>Total Bids Received</h3><div class="val" id="stat-bids">0</div></div>
+                <div class="card stat-card"><h3>Total Earnings</h3><div class="val text-primary" id="stat-earn">₹0</div></div>
+            </div>
+
+            <div class="card table-responsive">
+                <h3>Recent Auctions</h3>
+                <table id="dash-table">
+                    <thead><tr><th>Property</th><th>Status</th><th>Bids</th><th>Highest Bid</th><th>Action</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="page-properties" class="page">
+            <div class="flex-between">
+                <h2>My Listed Properties</h2>
+                <a href="#/list-property" class="btn btn-primary"><i class="fa-solid fa-plus"></i> List New Property</a>
+            </div>
+            <div id="properties-grid" class="grid-3">
+                <div class="spinner dark"></div>
+            </div>
+        </div>
+
+        <div id="page-list-property" class="page">
+            <a href="#/properties" style="margin-bottom: 1rem; display:inline-block;"><i class="fa-solid fa-arrow-left"></i> Back to Properties</a>
+            <h2>List New Property</h2>
+            <p class="text-muted step-indicator" id="step-indicator">Step 1 of 3: Basic Info</p>
+            
+            <div class="card" style="max-width: 800px;">
+                <form id="list-prop-form">
+                    <div class="step active" id="step-1">
+                        <div class="input-group">
+                            <label>Property Title</label>
+                            <input type="text" id="lp-title" required placeholder="e.g. Shankar Nagar 3BHK Apartment">
+                        </div>
+                        <div class="input-group">
+                            <label>Description</label>
+                            <textarea id="lp-desc" required rows="3" placeholder="Brief description of the property..."></textarea>
+                        </div>
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label>Property Type</label>
+                                <select id="lp-type" required>
+                                    <option value="Apartment">Apartment</option>
+                                    <option value="Villa">Villa</option>
+                                    <option value="Commercial">Commercial</option>
+                                    <option value="Residential Plot">Residential Plot</option>
+                                    <option value="Agricultural">Agricultural</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>RERA Registration Number</label>
+                                <input type="text" id="lp-rera" required placeholder="e.g. PCGRERA...">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Address</label>
+                            <input type="text" id="lp-address" required placeholder="Street address">
+                        </div>
+                        <div class="form-grid">
+                            <div class="input-group"><label>City</label><input type="text" id="lp-city" value="Raipur" required></div>
+                            <div class="input-group"><label>State</label><input type="text" id="lp-state" value="Chhattisgarh" required></div>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next: Details & Pricing</button>
+                    </div>
+
+                    <div class="step" id="step-2">
+                        <div class="form-grid">
+                            <div class="input-group"><label>Area (sq.ft)</label><input type="number" id="lp-area" required></div>
+                            <div class="input-group"><label>Year Built</label><input type="number" id="lp-year" required></div>
+                            <div class="input-group"><label>Bedrooms</label><input type="number" id="lp-beds" value="0" required></div>
+                            <div class="input-group"><label>Bathrooms</label><input type="number" id="lp-baths" value="0" required></div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="input-group"><label>Reserve Price (₹)</label><input type="number" id="lp-reserve" required></div>
+                            <div class="input-group"><label>Starting Bid Price (₹)</label><input type="number" id="lp-start" required></div>
+                        </div>
+                        <div style="display:flex; gap:1rem; margin-top:1rem;">
+                            <button type="button" class="btn btn-outline" onclick="nextStep(1)">Back</button>
+                            <button type="button" class="btn btn-primary" onclick="generateSummary(); nextStep(3);">Next: Review</button>
+                        </div>
+                    </div>
+
+                    <div class="step" id="step-3">
+                        <div class="summary-box" id="lp-summary"></div>
+                        <p class="text-muted" style="margin-bottom: 1rem; font-size: 0.875rem;"><i class="fa-solid fa-circle-info"></i> Our legal team will verify the RERA and title details within 48 hours before scheduling the auction.</p>
+                        <div style="display:flex; gap:1rem;">
+                            <button type="button" class="btn btn-outline" onclick="nextStep(2)">Back</button>
+                            <button type="submit" class="btn btn-primary" id="lp-submit">Submit for Verification</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="page-auctions" class="page">
+            <div class="flex-between">
+                <h2>My Auctions</h2>
+                <select id="auc-filter" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 0.375rem;">
+                    <option value="all">All Statuses</option>
+                    <option value="active">Active Now</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="ended">Ended</option>
+                </select>
+            </div>
+            <div id="auctions-grid" class="grid-3">
+                <div class="spinner dark"></div>
+            </div>
+        </div>
+
+        <div id="page-auction-bids" class="page">
+            <a href="#/auctions" style="margin-bottom: 1rem; display:inline-block;"><i class="fa-solid fa-arrow-left"></i> Back to Auctions</a>
+            <div id="bids-detail-content">
+                <div class="spinner dark"></div>
+            </div>
+        </div>
+
+        <div id="page-earnings" class="page">
+            <h2>Earnings & Payouts</h2>
+            <p class="text-muted" style="margin-bottom: 2rem;">Track your property sales and platform deductions.</p>
+            
+            <div class="grid-stats">
+                <div class="card stat-card" style="background:#EBF5FF;"><h3>Total Gross Sales</h3><div class="val" id="earn-gross">₹0</div></div>
+                <div class="card stat-card" style="background:#ECFDF5;"><h3>Net Payouts Received</h3><div class="val text-success" id="earn-net">₹0</div></div>
+                <div class="card stat-card" style="background:#FEF3C7;"><h3>Pending Payouts</h3><div class="val text-warning" id="earn-pending">₹0</div></div>
+            </div>
+
+            <div class="card table-responsive" style="margin-top: 2rem;">
+                <h3>Transaction History</h3>
+                <table id="earnings-table">
+                    <thead>
+                        <tr>
+                            <th>Property</th>
+                            <th>Sale Amount</th>
+                            <th>Platform Fee (2.5%)</th>
+                            <th>TDS (1%)</th>
+                            <th>Net Payout</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="page-kyc" class="page">
+            <h2>Seller KYC & Bank Details</h2>
+            <p class="text-muted" style="margin-bottom: 2rem;">Required to receive payouts from property sales.</p>
+            
+            <div class="card" style="max-width: 800px;">
+                <form id="kyc-form">
+                    <div class="form-grid">
+                        <div class="input-group"><label>PAN Number</label><input type="text" required style="text-transform: uppercase;"></div>
+                        <div class="input-group"><label>Aadhaar Number</label><input type="text" required maxlength="12"></div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="input-group"><label>Business/Company Name (Optional)</label><input type="text"></div>
+                        <div class="input-group"><label>GST Number (Optional)</label><input type="text"></div>
+                    </div>
+                    
+                    <h3 style="margin: 1.5rem 0 1rem;">Bank Account for Payouts</h3>
+                    <div class="form-grid">
+                        <div class="input-group"><label>Bank Name</label><input type="text" required></div>
+                        <div class="input-group"><label>IFSC Code</label><input type="text" required></div>
+                    </div>
+                    <div class="input-group"><label>Account Number</label><input type="password" required></div>
+                    <div class="input-group"><label>Confirm Account Number</label><input type="text" required></div>
+
+                    <div style="margin: 1.5rem 0;">
+                        <label style="font-size: 0.875rem; font-weight: 500; display:block; margin-bottom: 0.5rem;">Upload Documents</label>
+                        <div style="border: 2px dashed var(--border); padding: 1.5rem; text-align: center; border-radius: 0.375rem; color: var(--text-muted);">
+                            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                            <p>Upload PAN, Aadhaar, and Cancelled Cheque</p>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" id="kyc-submit">Submit Details</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        /* --- STATE & CONFIG --- */
+        const API_BASE = 'http://localhost:4000/v1';
+        let state = {
+            user: JSON.parse(localStorage.getItem('sellerUser')) || null,
+            token: localStorage.getItem('sellerToken') || null,
+            intervals: []
+        };
+
+        /* --- MOCK DB (Raipur Context) --- */
+        let MOCK_DB = {
+            properties: [
+                { id: 'p1', title: 'Shankar Nagar 3BHK Apartment', city: 'Raipur', type: 'Apartment', price: 8500000, reservePrice: 8000000, status: 'verified', rera: 'PCGRERA123', beds: 3 },
+                { id: 'p2', title: 'Naya Raipur Commercial Plot', city: 'Raipur', type: 'Commercial', price: 15000000, reservePrice: 14000000, status: 'pending', rera: 'PCGRERA456', beds: 0 },
+                { id: 'p3', title: 'Pandri Residential Villa', city: 'Raipur', type: 'Villa', price: 6500000, reservePrice: 6000000, status: 'draft', rera: 'PCGRERA789', beds: 4 }
+            ],
+            auctions: [
+                { id: 'a1', propertyId: 'p1', status: 'active', currentHighestBid: 8700000, totalBids: 12, endTime: Date.now() + 3600000, startTime: Date.now() - 86400000 },
+                { id: 'a2', propertyId: 'p2', status: 'scheduled', currentHighestBid: 0, totalBids: 0, endTime: Date.now() + 172800000, startTime: Date.now() + 86400000 },
+                { id: 'a3', propertyId: 'p3', status: 'ended', currentHighestBid: 6800000, totalBids: 8, endTime: Date.now() - 3600000, startTime: Date.now() - 90000000, winner: 'Buyer ***88' }
+            ],
+            bids: {
+                'a1': [
+                    { amount: 8700000, bidder: 'Buyer ***45', time: new Date(Date.now() - 1000 * 60 * 5).toLocaleString() },
+                    { amount: 8600000, bidder: 'Buyer ***12', time: new Date(Date.now() - 1000 * 60 * 15).toLocaleString() },
+                    { amount: 8500000, bidder: 'Buyer ***89', time: new Date(Date.now() - 1000 * 60 * 60).toLocaleString() }
+                ],
+                'a3': [
+                    { amount: 6800000, bidder: 'Buyer ***88', time: new Date(Date.now() - 1000 * 60 * 60 * 2).toLocaleString() },
+                    { amount: 6500000, bidder: 'Buyer ***21', time: new Date(Date.now() - 1000 * 60 * 60 * 4).toLocaleString() }
+                ]
+            }
+        };
+
+        /* --- UTILS --- */
+        const formatINR = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
+        const showToast = (msg, type = 'success') => {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            t.className = `toast ${type}`; t.innerText = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        };
+        const togglePassword = (id) => { const i = document.getElementById(id); i.type = i.type === 'password' ? 'text' : 'password'; };
+        const getBadgeClass = (status) => {
+            const m = { verified: 'badge-success', pending: 'badge-warning', draft: 'badge-gray', active: 'badge-success', scheduled: 'badge-warning', ended: 'badge-gray', cancelled: 'badge-danger'};
+            return m[status.toLowerCase()] || 'badge-gray';
+        };
+
+        /* --- REAL API WRAPPER with mock fallback --- */
+        const fetchApi = async (endpoint, options = {}) => {
+            const headers = { 'Content-Type': 'application/json' };
+            if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+            try {
+                const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+                if (res.status === 401) { logout(); throw new Error('Session expired'); }
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.message || `Error ${res.status}`);
+                }
+                return await res.json();
+            } catch (err) {
+                // If network error (not API error), use mock fallback
+                if (err.message.startsWith('Error ') || err.message === 'Session expired') throw err;
+                console.warn('[Mock Fallback]', endpoint);
+                return mockFallback(endpoint, options);
+            }
+        };
+
+        const mockFallback = (endpoint, options = {}) => new Promise((resolve, reject) => {
+            setTimeout(() => {
+                if (endpoint === '/auth/login') {
+                    const b = JSON.parse(options.body);
+                    resolve({ data: { accessToken: 'mock_seller_token', user: { fullName: b.email.split('@')[0], email: b.email, role: 'seller' } } });
+                }
+                else if (endpoint === '/auth/register') resolve({ message: 'OK' });
+                else if (endpoint === '/auth/profile') resolve({ data: { fullName: state.user?.fullName || 'Seller', kycStatus: 'pending' } });
+                else if (endpoint.startsWith('/properties') && options.method === 'POST') {
+                    const p = JSON.parse(options.body); p.id = 'p' + Date.now(); p.status = 'pending';
+                    MOCK_DB.properties.unshift(p); resolve(p);
+                }
+                else if (endpoint.startsWith('/properties/') && options.method === 'DELETE') {
+                    const id = endpoint.split('/')[2];
+                    MOCK_DB.properties = MOCK_DB.properties.filter(p => p.id !== id);
+                    resolve({ message: 'Deleted' });
+                }
+                else if (endpoint.startsWith('/properties')) resolve(MOCK_DB.properties);
+                else if (endpoint.includes('/auctions') && !endpoint.includes('/bids')) {
+                    if (endpoint.startsWith('/auctions/')) {
+                        const id = endpoint.split('/')[2];
+                        const a = MOCK_DB.auctions.find(x => x.id === id);
+                        if (a) resolve({ ...a, property: MOCK_DB.properties.find(p => p.id === a.propertyId) });
+                        else reject(new Error('Not found'));
+                    } else {
+                        resolve(MOCK_DB.auctions.map(a => ({ ...a, property: MOCK_DB.properties.find(p => p.id === a.propertyId) })));
+                    }
+                }
+                else if (endpoint.includes('/bids')) {
+                    const id = endpoint.split('/')[2];
+                    resolve((MOCK_DB.bids[id] || []).map(b => ({ ...b, buyerId: b.bidder, status: 'active' })));
+                }
+                else reject(new Error('Network error'));
+            }, 400);
+        });
+
+        /* --- AUTH LOGIC --- */
+        const login = (token, user) => {
+            state.token = token; state.user = user;
+            localStorage.setItem('sellerToken', token); localStorage.setItem('sellerUser', JSON.stringify(user));
+            window.location.hash = '#/dashboard';
+        };
+        const logout = () => {
+            state.token = null; state.user = null; localStorage.clear();
+            window.location.hash = '#/login'; showToast('Logged out', 'success');
+        };
+
+        /* --- ROUTER --- */
+        const router = () => {
+            state.intervals.forEach(clearInterval); state.intervals = [];
+            const hash = window.location.hash || '#/login';
+            const isAuth = hash === '#/login' || hash === '#/register';
+            
+            if(!state.token && !isAuth) { window.location.hash = '#/login'; return; }
+            if(state.token && isAuth) { window.location.hash = '#/dashboard'; return; }
+
+            document.getElementById('navbar').style.display = state.token ? 'block' : 'none';
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+
+            if(hash.startsWith('#/auction/')) {
+                document.getElementById('page-auction-bids').classList.add('active');
+                renderAuctionBids(hash.split('/')[2]);
+            } else {
+                const pid = `page-${hash.replace('#/', '')}`;
+                const p = document.getElementById(pid);
+                if(p) {
+                    p.classList.add('active');
+                    const link = document.querySelector(`.nav-links a[href="${hash}"]`);
+                    if(link) link.classList.add('active');
+                    
+                    if(hash === '#/dashboard') renderDashboard();
+                    if(hash === '#/properties') renderProperties();
+                    if(hash === '#/auctions') renderAuctions();
+                    if(hash === '#/earnings') renderEarnings();
+                } else window.location.hash = state.token ? '#/dashboard' : '#/login';
+            }
+            document.getElementById('nav-links').classList.remove('show');
+        };
+
+        /* --- RENDERERS --- */
+        const extractList = (raw, key) => Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : raw?.data?.[key] || [];
+
+        const renderDashboard = async () => {
+            const name = state.user?.fullName || state.user?.name || 'Seller';
+            document.getElementById('dash-welcome').innerText = `Welcome, ${name}!`;
+            const propsRaw = await fetchApi('/properties').catch(() => []);
+            const aucsRaw = await fetchApi('/auctions').catch(() => []);
+            const props = extractList(propsRaw, 'properties');
+            const aucs = extractList(aucsRaw, 'auctions');
+            
+            document.getElementById('stat-props').innerText = props.length;
+            document.getElementById('stat-aucs').innerText = aucs.filter(a => a.status === 'active').length;
+            document.getElementById('stat-bids').innerText = aucs.reduce((sum, a) => sum + a.totalBids, 0);
+            
+            const earnings = aucs.filter(a => a.status === 'ended').reduce((sum, a) => sum + a.currentHighestBid, 0);
+            document.getElementById('stat-earn').innerText = formatINR(earnings);
+
+            const tbody = document.querySelector('#dash-table tbody');
+            tbody.innerHTML = aucs.slice(0, 5).map(a => `
+                <tr>
+                    <td style="font-weight:500;">${a.property.title}</td>
+                    <td><span class="badge ${getBadgeClass(a.status)}">${a.status.toUpperCase()}</span></td>
+                    <td>${a.totalBids}</td>
+                    <td class="text-primary" style="font-weight:600;">${a.currentHighestBid ? formatINR(a.currentHighestBid) : '-'}</td>
+                    <td><a href="#/auction/${a.id}/bids" class="btn btn-outline" style="padding: 0.3rem 0.8rem; font-size:0.8rem;">View</a></td>
+                </tr>
+            `).join('');
+            if(!aucs.length) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No auctions yet</td></tr>';
+        };
+
+        const renderProperties = async () => {
+            const grid = document.getElementById('properties-grid');
+            grid.innerHTML = '<div class="spinner dark"></div>';
+            const raw = await fetchApi('/properties').catch(() => []);
+            const props = extractList(raw, 'properties');
+            const icons = { 'commercial': 'fa-city', 'apartment': 'fa-building', 'villa': 'fa-house', 'agricultural': 'fa-tree', 'residential': 'fa-home' };
+            grid.innerHTML = props.length ? props.map(p => `
+                <div class="card prop-card">
+                    <div class="prop-img" style="background: linear-gradient(135deg, #1E3A5F, #2563EB);">
+                        <i class="fa-solid ${icons[(p.type||'').toLowerCase()] || 'fa-building'}"></i>
+                        <span class="prop-badge">${p.type || 'Property'}</span>
+                    </div>
+                    <div class="prop-body">
+                        <div style="display:flex; justify-content:space-between; align-items:start; gap:0.5rem;">
+                            <div class="prop-title">${p.title}</div>
+                            <span class="badge ${getBadgeClass(p.status || 'pending')}">${(p.status||'pending').toUpperCase()}</span>
+                        </div>
+                        <div style="font-size:0.875rem; color:var(--text-muted);"><i class="fa-solid fa-location-dot"></i> ${p.city}, ${p.state || ''}</div>
+                        <div class="prop-price" style="margin: 0.5rem 0;">${formatINR(p.reservePrice || p.price || 0)}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">RERA: ${p.reraNumber || p.rera || 'N/A'}</div>
+                        ${p.areaSqft ? `<div style="font-size:0.75rem; color:var(--text-muted);">${p.areaSqft} sq.ft ${p.bedrooms ? '• ' + p.bedrooms + ' BHK' : ''}</div>` : ''}
+                        <div class="card-actions">
+                            <button class="btn btn-outline" style="flex:1; padding:0.5rem;"><i class="fa-solid fa-pen"></i> Edit</button>
+                            ${['draft','pending','rejected'].includes(p.status) ? `<button class="btn btn-danger" style="flex:1; padding:0.5rem;" onclick="deleteProperty('${p.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('') : '<p style="color:var(--text-muted); padding: 2rem; text-align:center;">No properties listed yet. <a href="#/list-property">List your first property</a></p>';
+        };
+
+        const deleteProperty = async (id) => {
+            if(!confirm('Are you sure you want to delete this property?')) return;
+            await fetchApi(`/properties/${id}`, {method: 'DELETE'});
+            showToast('Property deleted'); renderProperties();
+        };
+
+        const renderAuctions = async () => {
+            const grid = document.getElementById('auctions-grid');
+            grid.innerHTML = '<div class="spinner dark"></div>';
+            const raw = await fetchApi('/auctions').catch(() => []);
+            const aucs = extractList(raw, 'auctions');
+            
+            const build = (data) => {
+                grid.innerHTML = data.map(a => `
+                    <div class="card prop-card">
+                        <div class="prop-body">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                                <span class="badge ${getBadgeClass(a.status)}">${a.status.toUpperCase()}</span>
+                                <span style="font-size:0.875rem; color:var(--text-muted);"><i class="fa-solid fa-users"></i> ${a.totalBids} Bids</span>
+                            </div>
+                            <div class="prop-title">${a.property.title}</div>
+                            <div style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1rem;">Reserve: ${formatINR(a.property.reservePrice)}</div>
+                            <div style="background:#F9FAFB; padding:0.75rem; border-radius:0.375rem; text-align:center; margin-bottom:1rem;">
+                                <div style="font-size:0.75rem; color:var(--text-muted);">Highest Bid</div>
+                                <div class="prop-price" style="margin:0;">${a.currentHighestBid ? formatINR(a.currentHighestBid) : 'No Bids'}</div>
+                            </div>
+                            <a href="#/auction/${a.id}/bids" class="btn btn-primary">Manage & View Bids</a>
+                        </div>
+                    </div>
+                `).join('') || '<p class="text-muted">No auctions found.</p>';
+            };
+            build(aucs);
+            document.getElementById('auc-filter').onchange = (e) => {
+                build(e.target.value === 'all' ? aucs : aucs.filter(x => x.status === e.target.value));
+            };
+        };
+
+        const renderAuctionBids = async (id) => {
+            const c = document.getElementById('bids-detail-content');
+            c.innerHTML = '<div class="spinner dark"></div>';
+            try {
+                const aRaw = await fetchApi(`/auctions/${id}`);
+                const a = aRaw.data || aRaw;
+                if (!a.property) a.property = {};
+                const bidsRaw = await fetchApi(`/auctions/${id}/bids`).catch(() => []);
+                const bids = extractList(bidsRaw, 'bids').map((b, i) => ({
+                    bidder: `Buyer ***${String(b.buyerId || b.id || i).slice(-2).padStart(2,'0')}`,
+                    amount: b.amount,
+                    time: b.createdAt ? new Date(b.createdAt).toLocaleString('en-IN') : 'N/A',
+                    status: b.status
+                }));
+                const metReserve = a.currentHighestBid >= (a.property?.reservePrice || a.reservePrice || 0);
+
+                c.innerHTML = `
+                    <div class="card" style="margin-bottom: 2rem;">
+                        <div class="flex-between" style="margin:0;">
+                            <div>
+                                <h2 style="color:var(--dark); margin-bottom:0.5rem;">${a.property.title}</h2>
+                                <span class="badge ${getBadgeClass(a.status)}">${a.status.toUpperCase()}</span>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:0.875rem; color:var(--text-muted);">Current Highest Bid</div>
+                                <div style="font-size:2rem; font-weight:700; color:var(--primary);">${a.currentHighestBid ? formatINR(a.currentHighestBid) : '₹0'}</div>
+                                <div style="font-size:0.875rem; color:${metReserve ? 'var(--success)' : 'var(--danger)'};">
+                                    <i class="fa-solid ${metReserve ? 'fa-circle-check' : 'fa-circle-xmark'}"></i> Reserve Price (${formatINR(a.property.reservePrice)}) ${metReserve ? 'Met' : 'Not Met'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${a.status === 'ended' && a.winner ? `
+                        <div class="card" style="background:#ECFDF5; border:1px solid #10B981; margin-bottom:2rem;">
+                            <h3 style="color:#065F46; margin-bottom:0.5rem;"><i class="fa-solid fa-trophy"></i> Auction Winner</h3>
+                            <p><strong>${a.winner}</strong> won with a bid of <strong>${formatINR(a.currentHighestBid)}</strong>.</p>
+                        </div>
+                    `: ''}
+
+                    <div class="card table-responsive">
+                        <h3>Bid History (${bids.length} total)</h3>
+                        <table>
+                            <thead><tr><th>Bidder</th><th>Time</th><th>Amount</th><th>Status</th></tr></thead>
+                            <tbody>
+                                ${bids.map((b, i) => `
+                                    <tr>
+                                        <td style="font-weight:500;">${b.bidder}</td>
+                                        <td style="color:var(--text-muted); font-size:0.875rem;">${b.time}</td>
+                                        <td style="font-weight:600; color:var(--dark);">${formatINR(b.amount)}</td>
+                                        <td>${i===0 ? '<span class="badge badge-success">Highest</span>' : '<span class="badge badge-gray">Outbid</span>'}</td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">No bids yet</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } catch(e) { c.innerHTML = `<p class="text-danger">Error loading auction data.</p>`; }
+        };
+
+        const renderEarnings = async () => {
+            const raw = await fetchApi('/auctions?sellerId=me');
+            const aucs = extractList(raw, 'auctions').filter(a => a.property);
+            const sold = aucs.filter(a => a.status === 'ended' && a.currentHighestBid >= (a.property?.reservePrice || 0));
+            
+            let gross = 0;
+            const tbody = sold.map(a => {
+                gross += a.currentHighestBid;
+                const fee = a.currentHighestBid * 0.025;
+                const tds = a.currentHighestBid * 0.01;
+                const net = a.currentHighestBid - fee - tds;
+                return `<tr>
+                    <td>${a.property?.title || 'Property'}</td>
+                    <td style="font-weight:600;">${formatINR(a.currentHighestBid)}</td>
+                    <td style="color:var(--danger);">- ${formatINR(fee)}</td>
+                    <td style="color:var(--danger);">- ${formatINR(tds)}</td>
+                    <td style="color:var(--success); font-weight:600;">${formatINR(net)}</td>
+                    <td><span class="badge badge-success">Paid</span></td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('earn-gross').innerText = formatINR(gross);
+            document.getElementById('earn-net').innerText = formatINR(gross * 0.965); // gross - 3.5%
+            document.querySelector('#earnings-table tbody').innerHTML = tbody || '<tr><td colspan="6" style="text-align:center;">No completed sales yet</td></tr>';
+        };
+
+        /* --- MULTI-STEP FORM LOGIC --- */
+        const nextStep = (n) => {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById(`step-${n}`).classList.add('active');
+            const titles = ['Basic Info', 'Details & Pricing', 'Review & Submit'];
+            document.getElementById('step-indicator').innerText = `Step ${n} of 3: ${titles[n-1]}`;
+        };
+        const generateSummary = () => {
+            const getV = (id) => document.getElementById(id).value;
+            document.getElementById('lp-summary').innerHTML = `
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; font-size:0.875rem;">
+                    <div><strong>Title:</strong> ${getV('lp-title')}</div>
+                    <div><strong>Type:</strong> ${getV('lp-type')}</div>
+                    <div><strong>Location:</strong> ${getV('lp-city')}, ${getV('lp-state')}</div>
+                    <div><strong>RERA:</strong> ${getV('lp-rera')}</div>
+                    <div><strong>Area:</strong> ${getV('lp-area')} sq.ft</div>
+                    <div><strong>Reserve Price:</strong> ${formatINR(getV('lp-reserve'))}</div>
+                </div>
+            `;
+        };
+        document.getElementById('list-prop-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('lp-submit');
+            btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+            try {
+                await fetchApi('/properties', { method: 'POST', body: JSON.stringify({
+                    title: document.getElementById('lp-title').value.trim(),
+                    description: document.getElementById('lp-desc').value.trim(),
+                    type: document.getElementById('lp-type').value.toLowerCase(),
+                    address: document.getElementById('lp-address').value.trim(),
+                    city: document.getElementById('lp-city').value.trim(),
+                    state: document.getElementById('lp-state').value.trim(),
+                    pincode: '492001',
+                    reraNumber: document.getElementById('lp-rera').value.trim(),
+                    areaSqft: parseInt(document.getElementById('lp-area').value) || 0,
+                    bedrooms: parseInt(document.getElementById('lp-beds').value) || 0,
+                    bathrooms: parseInt(document.getElementById('lp-baths').value) || 0,
+                    builtYear: parseInt(document.getElementById('lp-year').value) || new Date().getFullYear(),
+                    price: parseInt(document.getElementById('lp-start').value),
+                    reservePrice: parseInt(document.getElementById('lp-reserve').value)
+                })});
+                showToast('Property submitted for verification!', 'success');
+                document.getElementById('list-prop-form').reset();
+                nextStep(1);
+                window.location.hash = '#/properties';
+            } catch(e) { showToast('Error adding property', 'error'); }
+            finally { btn.innerHTML = 'Submit for Verification'; btn.disabled = false; }
+        };
+
+        /* --- DOM EVENTS --- */
+        window.addEventListener('hashchange', router);
+        window.addEventListener('load', router);
+
+        document.getElementById('nav-toggle').onclick = () => document.getElementById('nav-links').classList.toggle('show');
+        document.getElementById('logout-btn').onclick = (e) => { e.preventDefault(); logout(); };
+
+        // ─── BACKEND STATUS CHECK ────────────────────────────────────────────
+        (async () => {
+            const banner = document.getElementById('demo-banner');
+            try {
+                const r = await fetch(`${API_BASE}/health`);
+                if (r.ok) {
+                    banner.style.background = '#065F46';
+                    banner.innerHTML = '🟢 Seller Portal | Live Mode — Connected to Auction House Backend | Raipur, CG';
+                } else throw new Error();
+            } catch {
+                banner.style.background = '#92400E';
+                banner.innerHTML = '🟡 Seller Portal | Offline Mode — Using demo data | Start backend on port 4000';
+            }
+        })();
+
+        // ─── LOGIN ────────────────────────────────────────────────────────────
+        document.getElementById('login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-submit');
+            btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+            try {
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const res = await fetchApi('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+                const token = res.data?.accessToken;
+                if (!token) throw new Error('Login failed');
+                state.token = token;
+                // Fetch full profile
+                let user = res.data?.user || {};
+                try {
+                    const profile = await fetchApi('/auth/profile');
+                    user = profile.data || profile;
+                    if (user.role?.name !== 'seller' && user.role !== 'seller') {
+                        showToast('This portal is for sellers only. Please use the Buyer Portal.', 'error');
+                        state.token = null; btn.innerHTML = 'Sign In'; btn.disabled = false; return;
+                    }
+                } catch {}
+                showToast('Welcome back, ' + (user.fullName || email.split('@')[0]) + '!', 'success');
+                login(token, user);
+            } catch (err) {
+                showToast(err.message || 'Invalid credentials', 'error');
+                btn.innerHTML = 'Sign In'; btn.disabled = false;
+            }
+        };
+
+        // ─── REGISTER ────────────────────────────────────────────────────────
+        document.getElementById('register-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('reg-submit');
+            btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+            try {
+                const phone = document.getElementById('reg-phone').value.trim();
+                const formattedPhone = phone.startsWith('+') ? phone : '+91' + phone.replace(/\D/g, '').slice(-10);
+                await fetchApi('/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        fullName: document.getElementById('reg-name').value.trim(),
+                        email: document.getElementById('reg-email').value.trim(),
+                        phone: formattedPhone,
+                        password: document.getElementById('reg-password').value,
+                        role: 'seller',
+                        acceptTerms: true,
+                        consentForDpdp: true
+                    })
+                });
+                showToast('Seller account created! Please sign in.', 'success');
+                window.location.hash = '#/login';
+            } catch (err) {
+                showToast(err.message || 'Registration failed. Try again.', 'error');
+            } finally {
+                btn.innerHTML = 'Create Seller Account'; btn.disabled = false;
+            }
+        };
+
+        document.getElementById('kyc-form').onsubmit = (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('kyc-submit');
+            btn.innerHTML = '<div class="spinner"></div>'; btn.disabled = true;
+            setTimeout(() => { showToast('KYC Details Submitted'); btn.innerHTML = 'Under Review'; btn.classList.add('btn-outline'); btn.classList.remove('btn-primary'); }, 1000);
+        };
+
+    </script>
+</body>
+</html>

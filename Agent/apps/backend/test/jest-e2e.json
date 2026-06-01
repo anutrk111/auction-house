@@ -1,0 +1,14 @@
+{
+    "moduleFileExtensions":  ["js", "json", "ts"],
+    "rootDir":  ".",
+    "testEnvironment":  "node",
+    "testRegex":  ".e2e-spec.ts$",
+    "setupFiles": ["./jest-setup.js"],
+    "transform":  {
+        "^.+\\.(t|j)s$":  "ts-jest"
+    },
+    "moduleNameMapper":  {
+        "^@auction/types$":  "<rootDir>/../../libs/types/src",
+        "^@auction/utils$":  "<rootDir>/../../libs/utils/src"
+    }
+}

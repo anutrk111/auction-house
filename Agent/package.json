@@ -1,0 +1,31 @@
+{
+  "name": "auction-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "India-first Property Auction Platform",
+  "scripts": {
+    "dev": "pnpm -r run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "test:e2e": "pnpm -r run test:e2e",
+    "test:frontend": "pnpm --filter @auction/buyer-web test && pnpm --filter @auction/seller-dashboard test && pnpm --filter @auction/admin-dashboard test",
+    "clean": "pnpm -r run clean",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md}\"",
+    "db:generate": "pnpm --filter backend run prisma:generate",
+    "db:migrate": "pnpm --filter backend run prisma:migrate:dev",
+    "db:seed": "pnpm --filter backend run prisma:seed",
+    "db:migrate:deploy": "pnpm --filter backend run prisma:migrate:deploy",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:build": "docker compose build",
+    "smoke:test": "node scripts/smoke-test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
+
+

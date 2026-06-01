@@ -1,0 +1,170 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: auction-postgres
+    environment:
+      POSTGRES_USER: auction
+      POSTGRES_PASSWORD: auction_secret
+      POSTGRES_DB: auction_platform
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U auction -d auction_platform']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: auction-redis
+    command: redis-server --requirepass redis_pass_123
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', 'redis_pass_123', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    container_name: auction-backend
+    ports:
+      - '4000:4000'
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://auction:auction_secret@postgres:5432/auction_platform
+      REDIS_URL: redis://:redis_pass_123@redis:6379
+      REDIS_PASSWORD: redis_pass_123
+      JWT_SECRET: dev-jwt-secret-change-in-prod
+      JWT_REFRESH_SECRET: dev-refresh-secret-change-in-prod
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      ENCRYPTION_KEY: dev-encryption-key-32bytes!
+      ARGON2_SECRET: dev-argon2-pepper
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002
+      API_BASE_URL: http://localhost:4000/v1
+      WEB_APP_URL: http://localhost:3000
+      SELLER_APP_URL: http://localhost:3001
+      ADMIN_APP_URL: http://localhost:3002
+      WS_BASE_URL: ws://localhost:4000/ws
+      WS_CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002
+      LOG_LEVEL: debug
+      ENABLE_AI_AGENTS: 'false'
+      ENABLE_FRAUD_DETECTION: 'false'
+      ENABLE_TDS_DEDUCTION: 'true'
+      AUTO_EXTEND_ENABLED: 'true'
+      MAINTENANCE_MODE: 'false'
+      SKIP_KYC_VERIFICATION: 'true'
+      RAZORPAY_TEST_MODE: 'true'
+      RAZORPAY_KEY_ID: rzp_test_xxxxxxxxxxxx
+      RAZORPAY_KEY_SECRET: rzp_test_secret_xxxxx
+      RAZORPAY_WEBHOOK_SECRET: whsec_test_xxx
+      AWS_REGION: ap-south-1
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    restart: unless-stopped
+
+  buyer-web:
+    build:
+      context: .
+      dockerfile: apps/buyer-web/Dockerfile
+    container_name: auction-buyer-web
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:4000/v1
+      NEXT_PUBLIC_APP_NAME: Auction House
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  seller-dashboard:
+    build:
+      context: .
+      dockerfile: apps/seller-dashboard/Dockerfile
+    container_name: auction-seller-dashboard
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:4000/v1
+      NEXT_PUBLIC_APP_NAME: Seller Dashboard
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  admin-dashboard:
+    build:
+      context: .
+      dockerfile: apps/admin-dashboard/Dockerfile
+    container_name: auction-admin-dashboard
+    ports:
+      - '3002:3002'
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:4000/v1
+      NEXT_PUBLIC_APP_NAME: Admin Dashboard
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: auction-prometheus
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: auction-grafana
+    ports:
+      - '3003:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.56
+    container_name: auction-jaeger
+    ports:
+      - '16686:16686'
+      - '4317:4317'
+      - '4318:4318'
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:

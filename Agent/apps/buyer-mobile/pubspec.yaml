@@ -1,0 +1,39 @@
+name: buyer_mobile
+description: Buyer Mobile App for Property Auction Platform
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^9.0.0
+  dio: ^5.4.0
+  local_auth: ^2.1.7
+  url_launcher: ^6.2.1
+  flutter_compass: ^0.7.0
+  geolocator: ^10.1.0
+  image_picker: ^1.0.7
+  camera: ^0.10.5
+  flutter_riverpod: ^2.4.9
+  intl: ^0.19.0
+  share_plus: ^7.2.1
+  qr_flutter: ^4.1.0
+  web_socket_channel: ^2.4.0
+  cached_network_image: ^3.3.0
+  shimmer: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  mockito: ^5.4.3
+  build_runner: ^2.4.7
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/

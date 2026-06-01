@@ -1,0 +1,961 @@
+// Prisma schema for Property Auction Platform
+// Database: PostgreSQL 15+
+// Naming: snake_case maps to camelCase in Prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Roles ───────────────────────────────────────────────────────────────
+model Role {
+  id          String   @id @default(uuid()) @map("id")
+  name        String   @unique @map("name") // buyer, seller, investigator, admin, super_admin, support
+  description String?  @map("description")
+  permissions Json?    @map("permissions") // string[]
+  users       User[]
+
+  @@map("roles")
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────
+model User {
+  id                   String           @id @default(uuid()) @map("id")
+  email                String           @unique @map("email")
+  phone                String           @unique @map("phone")
+  passwordHash         String           @map("password_hash")
+  fullName             String           @map("full_name")
+  avatarUrl            String?          @map("avatar_url")
+  roleId               String           @map("role_id")
+  role                 Role             @relation(fields: [roleId], references: [id])
+  kycStatus            String           @default("not_submitted") @map("kyc_status")
+  kycId                String?          @unique @map("kyc_id")
+  kyc                  KycRecord?       @relation("UserKyc", fields: [kycId], references: [id])
+  isActive             Boolean          @default(true) @map("is_active")
+  isSuspended          Boolean          @default(false) @map("is_suspended")
+  suspensionReason     String?          @map("suspension_reason")
+  suspensionUntil      DateTime?        @map("suspension_until")
+  lastLoginAt          DateTime?        @map("last_login_at")
+  failedLoginAttempts  Int              @default(0) @map("failed_login_attempts")
+  lockedUntil          DateTime?        @map("locked_until")
+  preferredLanguage    String           @default("en") @map("preferred_language")
+  twoFactorEnabled     Boolean          @default(false) @map("two_factor_enabled")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  deletedAt            DateTime?        @map("deleted_at")
+
+  sessions               UserSession[]
+  biometricCredentials   BiometricCredential[]
+  otpCodes               OtpCode[]
+  passwordResetTokens    PasswordResetToken[]
+  kycRecords             KycRecord[]          @relation("UserKycRecords")
+  consentRecords         ConsentRecord[]
+  notifications          Notification[]
+  notificationPreference NotificationPreference?
+  payments               Payment[]
+  disputesRaised         Dispute[]            @relation("DisputeRaisedBy")
+  disputesAgainst        Dispute[]            @relation("DisputeAgainstUser")
+  auditLogs              AuditLog[]
+  analyticsEvents        AnalyticsEvent[]
+  buyer                  Buyer?
+  seller                 Seller?
+  investigator           Investigator?
+  admin                  Admin?
+  propertyDocuments      PropertyDocument[]   @relation("DocumentVerifiedBy")
+  propertyVerifications  PropertyVerification[] @relation("VerificationApprovedBy")
+  investigatorAssignments InvestigatorAssignment[] @relation("AssignmentCreatedBy")
+  fraudEvents            FraudEvent[]           @relation("FraudEventUser")
+  fraudEventsResolved    FraudEvent[]           @relation("FraudEventResolvedBy")
+  aiAgentLogs            AiAgentLog[]
+  fraudScores            FraudScore[]
+  propertyMedia          PropertyMedia[]       @relation("MediaUploadedBy")
+  disputesAssigned       Dispute[]             @relation("DisputeAssignedTo")
+  refundsProcessed       Refund[]              @relation("RefundProcessedBy")
+  kycVerified            KycRecord[]           @relation("KycVerifiedBy")
+  refundsProcessor       Refund[]              @relation("RefundProcessedByAdmin")
+  disputeMessages        DisputeMessage[]      @relation("DisputeMessageSender")
+  systemConfigUpdates    SystemConfig[]        @relation("ConfigUpdatedBy")
+
+  @@index([roleId])
+  @@index([kycStatus])
+  @@index([isActive])
+  @@map("users")
+}
+
+// ─── User Sessions ───────────────────────────────────────────────────────
+model UserSession {
+  id               String   @id @default(uuid()) @map("id")
+  userId           String   @map("user_id")
+  user             User     @relation(fields: [userId], references: [id])
+  refreshTokenHash String   @map("refresh_token_hash")
+  deviceInfo       Json?    @map("device_info")
+  ipAddress        String?  @map("ip_address")
+  platform         String?  @map("platform") // web, ios, android
+  pushToken        String?  @map("push_token")
+  isActive         Boolean  @default(true) @map("is_active")
+  lastUsedAt       DateTime? @map("last_used_at")
+  expiresAt        DateTime @map("expires_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([refreshTokenHash])
+  @@map("user_sessions")
+}
+
+// ─── Biometric Credentials ───────────────────────────────────────────────
+model BiometricCredential {
+  id           String    @id @default(uuid()) @map("id")
+  userId       String    @map("user_id")
+  user         User      @relation(fields: [userId], references: [id])
+  credentialId String    @unique @map("credential_id")
+  publicKey    String    @map("public_key")
+  deviceId     String?   @map("device_id")
+  deviceName   String?   @map("device_name")
+  platform     String?   @map("platform")
+  signCount    BigInt    @default(0) @map("sign_count")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  revokedAt    DateTime? @map("revoked_at")
+
+  @@index([userId])
+  @@map("biometric_credentials")
+}
+
+// ─── OTP Codes ───────────────────────────────────────────────────────────
+model OtpCode {
+  id        String    @id @default(uuid()) @map("id")
+  userId    String?   @map("user_id")
+  user      User?     @relation(fields: [userId], references: [id])
+  phone     String    @map("phone")
+  otpHash   String    @map("otp_hash")
+  purpose   String    @map("purpose") // login, kyc, password_reset, phone_verify
+  attempts  Int       @default(0) @map("attempts")
+  maxAttempts Int     @default(5) @map("max_attempts")
+  expiresAt DateTime  @map("expires_at")
+  verifiedAt DateTime? @map("verified_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([phone, purpose])
+  @@index([createdAt])
+  @@map("otp_codes")
+}
+
+// ─── Password Reset Tokens ───────────────────────────────────────────────
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @map("id")
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("password_reset_tokens")
+}
+
+// ─── Buyers ──────────────────────────────────────────────────────────────
+model Buyer {
+  id                     String   @id @default(uuid()) @map("id")
+  userId                 String   @unique @map("user_id")
+  user                   User     @relation(fields: [userId], references: [id])
+  bidCount               Int      @default(0) @map("bid_count")
+  wonCount               Int      @default(0) @map("won_count")
+  totalSpent             Decimal? @default(0) @map("total_spent")
+  maxBudget              Decimal? @map("max_budget")
+  preferredPropertyTypes Json?    @map("preferred_property_types")
+  preferredCities        Json?    @map("preferred_cities")
+  isVerifiedBuyer        Boolean  @default(false) @map("is_verified_buyer")
+  bids                   Bid[]
+  deposits               Deposit[]
+  watchlists             Watchlist[]
+  currentHighestBidderAuctions Auction[] @relation("AuctionCurrentHighestBidder")
+  wonAuctions            Auction[]      @relation("AuctionWinner")
+  wonCertificates        AuctionCertificate[] @relation("CertificateWinner")
+
+  @@map("buyers")
+}
+
+// ─── Sellers ─────────────────────────────────────────────────────────────
+model Seller {
+  id                String   @id @default(uuid()) @map("id")
+  userId            String   @unique @map("user_id")
+  user              User     @relation(fields: [userId], references: [id])
+  listedCount       Int      @default(0) @map("listed_count")
+  soldCount         Int      @default(0) @map("sold_count")
+  totalEarned       Decimal? @default(0) @map("total_earned")
+  companyName       String?  @map("company_name")
+  gstNumber         String?  @map("gst_number")
+  isVerifiedSeller  Boolean  @default(false) @map("is_verified_seller")
+  payoutPreference  String?  @map("payout_preference")
+  properties        Property[]
+  auctions          Auction[]
+
+  @@map("sellers")
+}
+
+// ─── Investigators ───────────────────────────────────────────────────────
+model Investigator {
+  id                   String   @id @default(uuid()) @map("id")
+  userId               String   @unique @map("user_id")
+  user                 User     @relation(fields: [userId], references: [id])
+  isAvailable          Boolean  @default(true) @map("is_available")
+  totalAssignments     Int      @default(0) @map("total_assignments")
+  completedAssignments Int      @default(0) @map("completed_assignments")
+  rating               Decimal? @default(0.0) @map("rating")
+  serviceableCities    Json?    @map("serviceable_cities")
+  payoutPerVisit       Decimal? @map("payout_per_visit")
+  bankDetails          Json?    @map("bank_details")
+  idProofUrls          Json?    @map("id_proof_urls")
+  assignments          InvestigatorAssignment[]
+  visits               InvestigatorVisit[]
+  propertyVerifications PropertyVerification[]
+
+  @@map("investigators")
+}
+
+// ─── Admins ──────────────────────────────────────────────────────────────
+model Admin {
+  id           String   @id @default(uuid()) @map("id")
+  userId       String   @unique @map("user_id")
+  user         User     @relation(fields: [userId], references: [id])
+  department   String?  @map("department")
+  accessLevel  String   @default("admin") @map("access_level")
+  lastActiveAt DateTime? @map("last_active_at")
+
+  @@map("admins")
+}
+
+// ─── Properties ──────────────────────────────────────────────────────────
+model Property {
+  id                    String   @id @default(uuid()) @map("id")
+  sellerId              String   @map("seller_id")
+  seller                Seller   @relation(fields: [sellerId], references: [id])
+  title                 String   @map("title")
+  description           String?  @map("description")
+  price                 Decimal  @map("price")
+  reservePrice          Decimal  @map("reserve_price")
+  type                  String   @map("type") // apartment, villa, land, commercial, industrial
+  status                String   @default("draft") @map("status") // draft, pending_verification, verified, upcoming, active, sold, cancelled
+  address               String   @map("address")
+  city                  String   @map("city")
+  state                 String   @map("state")
+  pincode               String?  @map("pincode")
+  latitude              Decimal? @map("latitude")
+  longitude             Decimal? @map("longitude")
+  areaSqft              Decimal? @map("area_sqft")
+  bedrooms              Int?     @map("bedrooms")
+  bathrooms             Int?     @map("bathrooms")
+  floors                Int?     @map("floors")
+  builtYear             Int?     @map("built_year")
+  features              Json?    @map("features")
+  reraNumber            String?  @map("rera_number")
+  reraId                String?  @unique @map("rera_id")
+  rera                  ReraRecord? @relation("PropertyRera", fields: [reraId], references: [id])
+  hasVerificationBadge  Boolean  @default(false) @map("has_verification_badge")
+  verificationId        String?  @map("verification_id")
+  isFeatured            Boolean  @default(false) @map("is_featured")
+  viewCount             Int      @default(0) @map("view_count")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+
+  documents             PropertyDocument[]
+  media                 PropertyMedia[]
+  verifications         PropertyVerification[]
+  auctions              Auction[]
+  investigatorAssignments InvestigatorAssignment[]
+  gpsMedia              GpsLockedMedia[]
+  watchlists            Watchlist[]
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([city, state])
+  @@index([type])
+  @@index([price])
+  @@index([reraNumber])
+  @@index([createdAt])
+  @@map("properties")
+}
+
+// ─── Property Documents ──────────────────────────────────────────────────
+model PropertyDocument {
+  id               String   @id @default(uuid()) @map("id")
+  propertyId       String   @map("property_id")
+  property         Property @relation(fields: [propertyId], references: [id])
+  type             String   @map("type") // title_deed, tax_receipt, encumbrance, rera_certificate, other
+  url              String   @map("url")
+  originalFilename String?  @map("original_filename")
+  fileSizeBytes    BigInt?  @map("file_size_bytes")
+  mimeType         String?  @map("mime_type")
+  isVerified       Boolean  @default(false) @map("is_verified")
+  verifiedBy       String?  @map("verified_by")
+  verifiedByUser   User?    @relation("DocumentVerifiedBy", fields: [verifiedBy], references: [id])
+  verifiedAt       DateTime? @map("verified_at")
+  uploadedAt       DateTime @default(now()) @map("uploaded_at")
+
+  @@index([propertyId])
+  @@index([type])
+  @@map("property_documents")
+}
+
+// ─── Property Media ──────────────────────────────────────────────────────
+model PropertyMedia {
+  id            String   @id @default(uuid()) @map("id")
+  propertyId    String   @map("property_id")
+  property      Property @relation(fields: [propertyId], references: [id])
+  type          String   @map("type") // image, video, tour_360
+  url           String   @map("url")
+  thumbnailUrl  String?  @map("thumbnail_url")
+  width         Int?     @map("width")
+  height        Int?     @map("height")
+  fileSizeBytes BigInt?  @map("file_size_bytes")
+  isPrimary     Boolean  @default(false) @map("is_primary")
+  gpsLocked     Boolean  @default(false) @map("gps_locked")
+  latitude      Decimal? @map("latitude")
+  longitude     Decimal? @map("longitude")
+  capturedAt    DateTime? @map("captured_at")
+  uploadedBy    String?  @map("uploaded_by")
+  uploader      User?    @relation("MediaUploadedBy", fields: [uploadedBy], references: [id])
+  uploadSource  String?  @map("upload_source") // seller, investigator
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([propertyId])
+  @@index([type])
+  @@index([isPrimary])
+  @@map("property_media")
+}
+
+// ─── Property Verifications ──────────────────────────────────────────────
+model PropertyVerification {
+  id                  String   @id @default(uuid()) @map("id")
+  propertyId          String   @map("property_id")
+  property            Property @relation(fields: [propertyId], references: [id])
+  investigatorId      String   @map("investigator_id")
+  investigator        Investigator @relation(fields: [investigatorId], references: [id])
+  assignmentId        String?  @map("assignment_id")
+  assignment          InvestigatorAssignment? @relation(fields: [assignmentId], references: [id])
+  visitId             String?  @map("visit_id")
+  visit               InvestigatorVisit? @relation(fields: [visitId], references: [id])
+  verificationVersion Int      @default(1) @map("verification_version")
+  isLatest            Boolean  @default(true) @map("is_latest")
+  status              String   @default("pending") @map("status") // pending, in_progress, verified, rejected
+  propertyCondition   String?  @map("property_condition") // good, fair, poor
+  occupancyStatus     String?  @map("occupancy_status") // vacant, occupied
+  verificationNotes   String?  @map("verification_notes")
+  isVerified          Boolean  @default(false) @map("is_verified")
+  adminApproved       Boolean? @map("admin_approved")
+  approvedBy          String?  @map("approved_by")
+  approver            User?    @relation("VerificationApprovedBy", fields: [approvedBy], references: [id])
+  approvedAt          DateTime? @map("approved_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@index([propertyId])
+  @@index([propertyId, isLatest])
+  @@index([status])
+  @@map("property_verifications")
+}
+
+// ─── RERA Records ────────────────────────────────────────────────────────
+model ReraRecord {
+  id                  String   @id @default(uuid()) @map("id")
+  reraNumber          String   @unique @map("rera_number")
+  property            Property? @relation("PropertyRera")
+  state               String   @map("state")
+  projectName         String?  @map("project_name")
+  promoterName        String?  @map("promoter_name")
+  status              String?  @map("status") // registered, completed, cancelled
+  registrationDate    DateTime? @map("registration_date")
+  expiryDate          DateTime? @map("expiry_date")
+  address             String?  @map("address")
+  isVerified          Boolean  @default(false) @map("is_verified")
+  verifiedAt          DateTime? @map("verified_at")
+  verificationSource  String?  @map("verification_source") // api_manual, auto
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("rera_records")
+}
+
+// ─── KYC Records ─────────────────────────────────────────────────────────
+model KycRecord {
+  id                      String   @id @default(uuid()) @map("id")
+  userId                  String   @unique @map("user_id")
+  user                    User     @relation("UserKycRecords", fields: [userId], references: [id])
+  fullName                String   @map("full_name")
+  panEncrypted            String?  @map("pan_encrypted")
+  panHash                 String?  @map("pan_hash")
+  panLast4                String?  @map("pan_last4")
+  aadhaarEncrypted        String?  @map("aadhaar_encrypted")
+  aadhaarHash             String?  @map("aadhaar_hash")
+  aadhaarLast4            String?  @map("aadhaar_last4")
+  panVerified             Boolean  @default(false) @map("pan_verified")
+  aadhaarVerified         Boolean  @default(false) @map("aadhaar_verified")
+  panVerificationData     Json?    @map("pan_verification_data")
+  aadhaarVerificationData Json?    @map("aadhaar_verification_data")
+  panDocumentUrl          String?  @map("pan_document_url")
+  aadhaarFrontUrl         String?  @map("aadhaar_front_url")
+  aadhaarBackUrl          String?  @map("aadhaar_back_url")
+  addressProofUrl         String?  @map("address_proof_url")
+  status                  String   @default("pending") @map("status") // pending, verified, rejected
+  rejectionReason         String?  @map("rejection_reason")
+  verifiedBy              String?  @map("verified_by")
+  verifier                User?    @relation("KycVerifiedBy", fields: [verifiedBy], references: [id])
+  verifiedAt              DateTime? @map("verified_at")
+  consentDpdp             Boolean  @default(false) @map("consent_dpdp")
+  consentRecordedAt       DateTime? @map("consent_recorded_at")
+  submittedAt             DateTime @default(now()) @map("submitted_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  userOwner               User?    @relation("UserKyc")
+
+  @@index([status])
+  @@index([panHash])
+  @@index([aadhaarHash])
+  @@map("kyc_records")
+}
+
+// ─── Consent Records ─────────────────────────────────────────────────────
+model ConsentRecord {
+  id          String   @id @default(uuid()) @map("id")
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id])
+  consentType String   @map("consent_type") // kyc_storage, data_processing, marketing, gps_tracking
+  granted     Boolean  @map("granted")
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  grantedAt   DateTime @default(now()) @map("granted_at")
+  revokedAt   DateTime? @map("revoked_at")
+
+  @@index([userId])
+  @@index([consentType])
+  @@map("consent_records")
+}
+
+// ─── Notifications ───────────────────────────────────────────────────────
+model Notification {
+  id              String   @id @default(uuid()) @map("id")
+  userId          String   @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  type            String   @map("type") // bid_update, auction_start, auction_end, outbid, won, payment, kyc, dispute_update, system
+  title           String   @map("title")
+  body            String?  @map("body")
+  data            Json?    @map("data")
+  channel         String?  @map("channel") // in_app, email, sms, push, whatsapp
+  isRead          Boolean  @default(false) @map("is_read")
+  readAt          DateTime? @map("read_at")
+  sentVia         Json?    @map("sent_via")
+  deliveryStatus  String   @default("pending") @map("delivery_status")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([userId, isRead])
+  @@index([type])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ─── Notification Preferences ────────────────────────────────────────────
+model NotificationPreference {
+  id        String  @id @default(uuid()) @map("id")
+  userId    String  @unique @map("user_id")
+  user      User    @relation(fields: [userId], references: [id])
+  email     Boolean @default(true) @map("email")
+  sms       Boolean @default(false) @map("sms")
+  push      Boolean @default(true) @map("push")
+  whatsapp  Boolean @default(false) @map("whatsapp")
+
+  @@map("notification_preferences")
+}
+
+// ─── Watchlists ──────────────────────────────────────────────────────────
+model Watchlist {
+  id              String   @id @default(uuid()) @map("id")
+  buyerId         String   @map("buyer_id")
+  buyer           Buyer    @relation(fields: [buyerId], references: [id])
+  propertyId      String?  @map("property_id")
+  property        Property? @relation(fields: [propertyId], references: [id])
+  auctionId       String?  @map("auction_id")
+  auction         Auction? @relation(fields: [auctionId], references: [id])
+  notifyOnBid     Boolean  @default(true) @map("notify_on_bid")
+  notifyOnPriceDrop Boolean @default(true) @map("notify_on_price_drop")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([buyerId, propertyId])
+  @@index([buyerId])
+  @@index([propertyId])
+  @@map("watchlists")
+}
+
+// ─── Auctions (minimal — Agent 3 owns full implementation) ───────────────
+model Auction {
+  id                      String   @id @default(uuid()) @map("id")
+  propertyId              String   @map("property_id")
+  property                Property @relation(fields: [propertyId], references: [id])
+  sellerId                String   @map("seller_id")
+  seller                  Seller   @relation(fields: [sellerId], references: [id])
+  status                  String   @default("draft") @map("status") // draft, scheduled, active, paused, ended, cancelled
+  startTime               DateTime @map("start_time")
+  endTime                 DateTime @map("end_time")
+  actualEndTime           DateTime? @map("actual_end_time")
+  reservePrice            Decimal  @map("reserve_price")
+  minBidIncrement         Decimal  @default(100000) @map("min_bid_increment")
+  depositAmount           Decimal? @map("deposit_amount")
+  currentHighestBid       Decimal? @map("current_highest_bid")
+  currentHighestBidderId  String?  @map("current_highest_bidder_id")
+  currentHighestBidder    Buyer?   @relation("AuctionCurrentHighestBidder", fields: [currentHighestBidderId], references: [id])
+  totalBids               Int      @default(0) @map("total_bids")
+  winnerId                String?  @map("winner_id")
+  winner                  Buyer?   @relation("AuctionWinner", fields: [winnerId], references: [id])
+  winningBidId            String?  @unique @map("winning_bid_id")
+  winningBid              Bid?     @relation("WinningBid", fields: [winningBidId], references: [id])
+  winningBidAmount        Decimal? @map("winning_bid_amount")
+  autoExtendEnabled       Boolean  @default(true) @map("auto_extend_enabled")
+  autoExtendDuration      Int      @default(300) @map("auto_extend_duration")
+  maxAutoExtensions       Int      @default(5) @map("max_auto_extensions")
+  extensionCount          Int      @default(0) @map("extension_count")
+  termsAndConditions      String?  @map("terms_and_conditions")
+  certificate             AuctionCertificate?
+  cancelledBy             String?  @map("cancelled_by")
+  cancellationReason      String?  @map("cancellation_reason")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  bids                    Bid[]
+  bidLedger               BidLedger[]
+  payments                Payment[]
+  deposits                Deposit[]
+  disputes                Dispute[]
+  watchlists              Watchlist[]
+
+  @@index([propertyId])
+  @@index([status])
+  @@index([startTime])
+  @@index([endTime])
+  @@index([currentHighestBidderId])
+  @@index([sellerId])
+  @@index([winnerId])
+  @@map("auctions")
+}
+
+// ─── Bids (minimal — Agent 3 owns) ───────────────────────────────────────
+model Bid {
+  id                  String   @id @default(uuid()) @map("id")
+  auctionId           String   @map("auction_id")
+  auction             Auction  @relation(fields: [auctionId], references: [id])
+  buyerId             String   @map("buyer_id")
+  buyer               Buyer    @relation(fields: [buyerId], references: [id])
+  amount              Decimal  @map("amount")
+  status              String   @default("active") @map("status")
+  position            Int?     @map("position")
+  previousHighestBid  Decimal? @map("previous_highest_bid")
+  isAutoBid           Boolean  @default(false) @map("is_auto_bid")
+  autoBidMax          Decimal? @map("auto_bid_max")
+  ipAddress           String?  @map("ip_address")
+  deviceFingerprint   String?  @map("device_fingerprint")
+  fraudScore          Int?     @map("fraud_score")
+  isFlagged           Boolean  @default(false) @map("is_flagged")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  auctionWinner       Auction? @relation("WinningBid")
+  bidLedger           BidLedger?
+
+  @@index([auctionId])
+  @@index([buyerId])
+  @@index([amount])
+  @@index([status])
+  @@index([createdAt])
+  @@index([auctionId, amount])
+  @@map("bids")
+}
+
+// ─── Bid Ledger (immutable hash chain — Agent 3 owns) ────────────────────
+model BidLedger {
+  id              String   @id @default(uuid()) @map("id")
+  auctionId       String   @map("auction_id")
+  auction         Auction  @relation(fields: [auctionId], references: [id])
+  bidId           String   @unique @map("bid_id")
+  bid             Bid      @relation(fields: [bidId], references: [id])
+  sequenceNumber  BigInt   @map("sequence_number")
+  previousHash    String   @map("previous_hash")
+  currentHash     String   @unique @map("current_hash")
+  dataJson        Json     @map("data_json")
+  nonce           String?  @map("nonce")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([auctionId, sequenceNumber])
+  @@map("bid_ledger")
+}
+
+// ─── Auction Certificates (minimal — Agent 3 owns) ───────────────────────
+model AuctionCertificate {
+  id                String   @id @default(uuid()) @map("id")
+  auctionId         String   @unique @map("auction_id")
+  auction           Auction  @relation(fields: [auctionId], references: [id])
+  certificateNumber String   @unique @map("certificate_number")
+  propertyTitle     String   @map("property_title")
+  finalPrice        Decimal  @map("final_price")
+  winnerLabel       String?  @map("winner_label")
+  winnerId          String?  @map("winner_id")
+  winner            Buyer?   @relation("CertificateWinner", fields: [winnerId], references: [id])
+  sellerLabel       String?  @map("seller_label")
+  sellerId          String?  @map("seller_id")
+  certificateHash   String   @unique @map("certificate_hash")
+  qrCodeUrl         String?  @map("qr_code_url")
+  isPublic          Boolean  @default(true) @map("is_public")
+  issuedAt          DateTime @default(now()) @map("issued_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([certificateNumber])
+  @@index([certificateHash])
+  @@map("auction_certificates")
+}
+
+// ─── Payments (minimal — Agent 3 owns) ───────────────────────────────────
+model Payment {
+  id                  String   @id @default(uuid()) @map("id")
+  userId              String   @map("user_id")
+  user                User     @relation(fields: [userId], references: [id])
+  auctionId           String?  @map("auction_id")
+  auction             Auction? @relation(fields: [auctionId], references: [id])
+  type                String   @map("type") // deposit, full_payment, payout, refund, commission
+  amount              Decimal  @map("amount")
+  currency            String   @default("INR") @map("currency")
+  status              String   @map("status") // pending, created, captured, failed, refunded, partially_refunded
+  razorpayOrderId     String?  @map("razorpay_order_id")
+  razorpayPaymentId   String?  @map("razorpay_payment_id")
+  razorpaySignature   String?  @map("razorpay_signature")
+  gatewayResponse     Json?    @map("gateway_response")
+  tdsDeducted         Decimal  @default(0) @map("tds_deducted")
+  gstAmount           Decimal  @default(0) @map("gst_amount")
+  platformFee         Decimal  @default(0) @map("platform_fee")
+  netAmount           Decimal? @map("net_amount")
+  settlementAmount    Decimal? @map("settlement_amount")
+  settlementDate      DateTime? @map("settlement_date")
+  failureReason       String?  @map("failure_reason")
+  refundReason        String?  @map("refund_reason")
+  invoiceUrl          String?  @map("invoice_url")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  deposits            Deposit[]
+  refunds             Refund[]
+
+  @@index([userId])
+  @@index([auctionId])
+  @@index([type])
+  @@index([status])
+  @@index([razorpayOrderId])
+  @@index([razorpayPaymentId])
+  @@map("payments")
+}
+
+// ─── Deposits (minimal — Agent 3 owns) ───────────────────────────────────
+model Deposit {
+  id          String   @id @default(uuid()) @map("id")
+  buyerId     String   @map("buyer_id")
+  buyer       Buyer    @relation(fields: [buyerId], references: [id])
+  auctionId   String   @map("auction_id")
+  auction     Auction  @relation(fields: [auctionId], references: [id])
+  paymentId   String   @map("payment_id")
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+  amount      Decimal  @map("amount")
+  status      String   @default("held") @map("status") // held, released, refunded, forfeited
+  refundedAt  DateTime? @map("refunded_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([buyerId, auctionId])
+  @@index([status])
+  @@map("deposits")
+}
+
+// ─── Refunds (minimal — Agent 3 owns) ────────────────────────────────────
+model Refund {
+  id                String   @id @default(uuid()) @map("id")
+  paymentId         String   @map("payment_id")
+  payment           Payment  @relation(fields: [paymentId], references: [id])
+  userId            String   @map("user_id")
+  user              User     @relation("RefundProcessedBy", fields: [userId], references: [id])
+  amount            Decimal  @map("amount")
+  reason            String   @map("reason")
+  razorpayRefundId  String?  @map("razorpay_refund_id")
+  status            String   @default("pending") @map("status") // pending, processing, completed, failed
+  failureReason     String?  @map("failure_reason")
+  processedBy       String?  @map("processed_by")
+  processor         User?    @relation("RefundProcessedByAdmin", fields: [processedBy], references: [id])
+  processedAt       DateTime? @map("processed_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([paymentId])
+  @@index([userId])
+  @@map("refunds")
+}
+
+// ─── Disputes ────────────────────────────────────────────────────────────
+model Dispute {
+  id                  String   @id @default(uuid()) @map("id")
+  ticketNumber        String   @unique @map("ticket_number")
+  type                String   @map("type") // property_mismatch, payment_issue, auction_irregularity, fraud, other
+  status              String   @default("open") @map("status") // open, investigation, resolved, closed
+  raisedBy            String   @map("raised_by")
+  raiser              User     @relation("DisputeRaisedBy", fields: [raisedBy], references: [id])
+  againstUserId       String?  @map("against_user_id")
+  againstUser         User?    @relation("DisputeAgainstUser", fields: [againstUserId], references: [id])
+  auctionId           String?  @map("auction_id")
+  auction             Auction? @relation(fields: [auctionId], references: [id])
+  description         String   @map("description")
+  evidenceUrls        Json?    @map("evidence_urls")
+  requestedResolution String?  @map("requested_resolution") // refund, cancellation, investigation
+  assignedTo          String?  @map("assigned_to")
+  assignee            User?    @relation("DisputeAssignedTo", fields: [assignedTo], references: [id])
+  resolutionOutcome   String?  @map("resolution_outcome") // refund_issued, cancelled, dismissal
+  resolutionNotes     String?  @map("resolution_notes")
+  resolvedAt          DateTime? @map("resolved_at")
+  closedAt            DateTime? @map("closed_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  messages            DisputeMessage[]
+
+  @@index([status])
+  @@index([raisedBy])
+  @@index([assignedTo])
+  @@map("disputes")
+}
+
+// ─── Dispute Messages ────────────────────────────────────────────────────
+model DisputeMessage {
+  id          String   @id @default(uuid()) @map("id")
+  disputeId   String   @map("dispute_id")
+  dispute     Dispute  @relation(fields: [disputeId], references: [id])
+  senderId    String   @map("sender_id")
+  sender      User     @relation("DisputeMessageSender", fields: [senderId], references: [id])
+  content     String   @map("content")
+  attachments Json?    @map("attachments")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([disputeId])
+  @@index([senderId])
+  @@map("dispute_messages")
+}
+
+// ─── Investigator Assignments (placeholders — Agent 4 owns) ──────────────
+model InvestigatorAssignment {
+  id              String   @id @default(uuid()) @map("id")
+  propertyId      String   @map("property_id")
+  property        Property @relation(fields: [propertyId], references: [id])
+  investigatorId  String   @map("investigator_id")
+  investigator    Investigator @relation(fields: [investigatorId], references: [id])
+  status          String   @default("pending") @map("status") // pending, accepted, in_progress, completed, cancelled
+  deadline        DateTime? @map("deadline")
+  payoutAmount    Decimal? @map("payout_amount")
+  assignedBy      String?  @map("assigned_by")
+  assigner        User?    @relation("AssignmentCreatedBy", fields: [assignedBy], references: [id])
+  assignedAt      DateTime? @map("assigned_at")
+  acceptedAt      DateTime? @map("accepted_at")
+  completedAt     DateTime? @map("completed_at")
+  notes           String?  @map("notes")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  visits          InvestigatorVisit[]
+  verifications   PropertyVerification[]
+
+  @@index([investigatorId])
+  @@index([propertyId])
+  @@index([status])
+  @@map("investigator_assignments")
+}
+
+// ─── Investigator Visits (placeholders — Agent 4 owns) ───────────────────
+model InvestigatorVisit {
+  id                  String   @id @default(uuid()) @map("id")
+  assignmentId        String   @map("assignment_id")
+  assignment          InvestigatorAssignment @relation(fields: [assignmentId], references: [id])
+  investigatorId      String   @map("investigator_id")
+  investigator        Investigator @relation(fields: [investigatorId], references: [id])
+  status              String   @default("in_progress") @map("status") // in_progress, submitted, approved, rejected
+  startLatitude       Decimal? @map("start_latitude")
+  startLongitude      Decimal? @map("start_longitude")
+  endLatitude         Decimal? @map("end_latitude")
+  endLongitude        Decimal? @map("end_longitude")
+  startTime           DateTime? @map("start_time")
+  endTime             DateTime? @map("end_time")
+  propertyCondition   String?  @map("property_condition")
+  occupancyStatus     String?  @map("occupancy_status")
+  verificationNotes   String?  @map("verification_notes")
+  isVerified          Boolean  @default(false) @map("is_verified")
+  adminApproved       Boolean? @map("admin_approved")
+  approvedBy          String?  @map("approved_by")
+  approvedAt          DateTime? @map("approved_at")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  media               GpsLockedMedia[]
+  verifications       PropertyVerification[]
+
+  @@index([assignmentId])
+  @@index([investigatorId])
+  @@index([status])
+  @@map("investigator_visits")
+}
+
+// ─── GPS Locked Media (placeholders — Agent 4 owns) ──────────────────────
+model GpsLockedMedia {
+  id                  String   @id @default(uuid()) @map("id")
+  visitId             String   @map("visit_id")
+  visit               InvestigatorVisit @relation(fields: [visitId], references: [id])
+  propertyId          String   @map("property_id")
+  property            Property @relation(fields: [propertyId], references: [id])
+  type                String   @map("type") // photo_360, photo_regular, video
+  url                 String   @map("url")
+  thumbnailUrl        String?  @map("thumbnail_url")
+  latitude            Decimal  @map("latitude")
+  longitude           Decimal  @map("longitude")
+  capturedAt          DateTime @map("captured_at")
+  fileHash            String   @map("file_hash")
+  fileSizeBytes       BigInt?  @map("file_size_bytes")
+  mimeType            String?  @map("mime_type")
+  gpsAccuracyMeters   Decimal? @map("gps_accuracy_meters")
+  deviceInfo          Json?    @map("device_info")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@index([visitId])
+  @@index([propertyId])
+  @@index([type])
+  @@index([fileHash])
+  @@map("gps_locked_media")
+}
+
+// ─── Fraud Scores (placeholder — Agent 5 owns) ───────────────────────────
+model FraudScore {
+  id              String   @id @default(uuid()) @map("id")
+  userId          String   @unique @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  overallScore    Int      @default(0) @map("overall_score")
+  riskLevel       String   @default("low") @map("risk_level") // low, medium, high, critical
+  factors         Json?    @map("factors")
+  deviceCount     Int      @default(0) @map("device_count")
+  ipCount         Int      @default(0) @map("ip_count")
+  bidVelocity     Int      @default(0) @map("bid_velocity")
+  kycConfidence   Int      @default(100) @map("kyc_confidence")
+  lastEvaluatedAt  DateTime? @map("last_evaluated_at")
+  nextEvaluationAt DateTime? @map("next_evaluation_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([riskLevel])
+  @@map("fraud_scores")
+}
+
+// ─── Fraud Events (placeholder — Agent 5 owns) ───────────────────────────
+model FraudEvent {
+  id              String   @id @default(uuid()) @map("id")
+  userId          String   @map("user_id")
+  user            User     @relation("FraudEventUser", fields: [userId], references: [id])
+  eventType       String   @map("event_type") // kyc_mismatch, suspicious_bid, multiple_accounts, unusual_payment, ip_anomaly, device_anomaly, rapid_bidding
+  severity        String   @map("severity") // low, medium, high, critical
+  scoreImpact     Int      @default(0) @map("score_impact")
+  details         Json?    @map("details")
+  source          String   @map("source") // system, admin, automated, model
+  status          String   @default("flagged") @map("status") // flagged, investigating, resolved, dismissed
+  resolvedBy      String?  @map("resolved_by")
+  resolvedByUser  User?    @relation("FraudEventResolvedBy", fields: [resolvedBy], references: [id])
+  resolutionAction String? @map("resolution_action") // dismissed, user_suspended, escalated
+  resolutionNotes String?  @map("resolution_notes")
+  createdAt       DateTime @default(now()) @map("created_at")
+  resolvedAt      DateTime? @map("resolved_at")
+
+  @@index([userId])
+  @@index([severity])
+  @@index([status])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("fraud_events")
+}
+
+// ─── AI Agent Logs (placeholder — Agent 5 owns) ──────────────────────────
+model AiAgentLog {
+  id              String   @id @default(uuid()) @map("id")
+  agentType       String   @map("agent_type") // valuation, bid_strategy, listing_optimization, chatbot, document_analysis
+  userId          String?  @map("user_id")
+  user            User?    @relation(fields: [userId], references: [id])
+  sessionId       String?  @map("session_id")
+  requestData     Json     @map("request_data")
+  responseData    Json?    @map("response_data")
+  modelUsed       String?  @map("model_used")
+  tokensUsed      Int?     @map("tokens_used")
+  latencyMs       Int?     @map("latency_ms")
+  confidenceScore Decimal? @map("confidence_score")
+  wasHelpful      Boolean? @map("was_helpful")
+  userFeedback    String?  @map("user_feedback")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([agentType])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("ai_agent_logs")
+}
+
+// ─── Analytics Events (placeholder — Agent 5/7 owns) ─────────────────────
+model AnalyticsEvent {
+  id          String   @id @default(uuid()) @map("id")
+  userId      String?  @map("user_id")
+  user        User?    @relation(fields: [userId], references: [id])
+  eventType   String   @map("event_type")
+  properties  Json?    @map("properties")
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  sessionId   String?  @map("session_id")
+  pageUrl     String?  @map("page_url")
+  referrer    String?  @map("referrer")
+  timestamp   DateTime @map("timestamp")
+
+  @@index([eventType])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("analytics_events")
+}
+
+// ─── Audit Logs ──────────────────────────────────────────────────────────
+model AuditLog {
+  id            String   @id @default(uuid()) @map("id")
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id")
+  action        String   @map("action")
+  changes       Json?    @map("changes")
+  performedBy   String?  @map("performed_by")
+  performer     User?    @relation(fields: [performedBy], references: [id])
+  performerIp   String?  @map("performer_ip")
+  userAgent     String?  @map("user_agent")
+  notes         String?  @map("notes")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([performedBy])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─── System Config ───────────────────────────────────────────────────────
+model SystemConfig {
+  id          String   @id @default(uuid()) @map("id")
+  configKey   String   @unique @map("config_key")
+  configValue Json     @map("config_value")
+  description String?  @map("description")
+  isPublic    Boolean  @default(false) @map("is_public")
+  updatedBy   String?  @map("updated_by")
+  updater     User?    @relation("ConfigUpdatedBy", fields: [updatedBy], references: [id])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_config")
+}
